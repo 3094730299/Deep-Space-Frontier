@@ -1,0 +1,14 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.deepspacedeployer.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "LevelFluidMixin",
+    "BlockFluidMixin",
+    "EntityEyeFluidMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

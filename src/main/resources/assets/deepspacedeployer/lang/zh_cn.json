@@ -541,5 +541,12 @@
   "msg.deepspacedeployer.editor_type_limit": "商品种类已达上限 %s，先删一个再加",
   "block.deepspacedeployer.corrosive_solution": "高腐蚀溶液",
   "fluid_type.deepspacedeployer.corrosive_solution": "高腐蚀溶液",
-  "item.deepspacedeployer.corrosive_solution_bucket": "高腐蚀溶液桶"
+  "item.deepspacedeployer.corrosive_solution_bucket": "高腐蚀溶液桶",
+  "effect.deepspacedeployer.acid_erosion": "酸蚀",
+  "block.deepspacedeployer.acid_sediment": "酸蚀沉积物",
+  "biome.deepspacedeployer.corrosion_wastes": "腐蚀荒原",
+  "block.deepspacedeployer.sulfur_crystal": "硫磺水晶",
+  "block.deepspacedeployer.collector_probe": "酸蚀采集探头",
+  "block.deepspacedeployer.acid_harvester": "酸蚀采集器",
+  "item.deepspacedeployer.acid_sediment_dust": "酸蚀沉积物粉尘"
 }

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:lake",
+  "config": {
+    "barrier": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "deepspacedeployer:acid_sediment"
+      }
+    },
+    "fluid": {
+      "type": "minecraft:simple_state_provider",
+      "state": {
+        "Name": "deepspacedeployer:corrosive_solution",
+        "Properties": {
+          "level": "0"
+        }
+      }
+    }
+  }
+}

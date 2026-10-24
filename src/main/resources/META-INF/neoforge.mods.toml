@@ -81,3 +81,6 @@ versionRange = "[1.0.0,)"
 ordering = "AFTER"
 side = "BOTH"
 
+# 让"含水方块可以装腐蚀液"，见 mixin/LevelFluidMixin 与 BlockFluidMixin
+[[mixins]]
+config = "deepspacedeployer.mixins.json"

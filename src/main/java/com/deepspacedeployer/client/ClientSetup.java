@@ -42,6 +42,11 @@ public final class ClientSetup {
         // ★ 高腐蚀溶液：流体贴图（静止/流动）
         modEventBus.addListener(com.deepspacedeployer.client.CorrosiveFluidClient::register);
         modEventBus.addListener(ClientSetup::onClientSetup);
+        modEventBus.addListener(ClientSetup::onRegisterParticleProviders);
+        // ★ 酸蚀：屏幕时不时渐暗渐明（类似视角抽搐）
+        NeoForge.EVENT_BUS.addListener(ClientSetup::onRenderGuiOverlay);
+        // ★ 腐蚀液浮力只有水的一半：在液体里时上浮速度打对折
+        NeoForge.EVENT_BUS.addListener(ClientSetup::onClientTickBuoyancy);
         // ★ 按键绑定：「按钮移动」（默认鼠标中键）
         ThemeKeys.register(modEventBus);
         NeoForge.EVENT_BUS.addListener(ClientSetup::onScreenInit);
@@ -123,7 +128,66 @@ public final class ClientSetup {
         });
     }
 
+    /**
+     * 腐蚀液浮力（老板 2026-10-24：水的一半）。
+     *
+     * <p>只在<b>向上</b>的速度上乘系数（默认 0.5）：上浮慢一半、下沉不变，
+     * 手感就是"这液体比水稠、托不住你"。系数在 {@code corrosion.buoyancy} 里调。</p>
+     */
+    private static void onClientTickBuoyancy(net.neoforged.neoforge.client.event.ClientTickEvent.Post event) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        net.minecraft.client.player.LocalPlayer player = mc.player;
+        if (player == null) {
+            return;
+        }
+        if (!player.isInFluidType(com.deepspacedeployer.fluid.ModFluids.CORROSIVE_TYPE.get())) {
+            return;
+        }
+        double factor = com.deepspacedeployer.Config.CORROSION_BUOYANCY.get();
+        net.minecraft.world.phys.Vec3 velocity = player.getDeltaMovement();
+        if (velocity.y > 0.0D) {
+            player.setDeltaMovement(velocity.x, velocity.y * factor, velocity.z);
+        }
+    }
+
+    /**
+     * 酸蚀状态下的屏幕明暗抽搐。
+     *
+     * <p>两个慢波叠加做"渐暗渐明"，再叠加一个每 4 秒一次的短促抽动；
+     * 用 {@code GuiGraphics.fill} 画一层暗色（带 alpha），不依赖任何贴图。</p>
+     */
+    private static void onRenderGuiOverlay(net.neoforged.neoforge.client.event.RenderGuiEvent.Post event) {
+        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) {
+            return;
+        }
+        if (!mc.player.hasEffect(com.deepspacedeployer.registry.ModEffects.ACID_EROSION)) {
+            return;
+        }
+        long t = mc.level.getGameTime();
+        double wave = 0.10D + 0.07D * Math.sin(t * 0.09D) + 0.05D * Math.sin(t * 0.37D);
+        long phase = t % 80L;                       // 约 4 秒一轮
+        if (phase < 12L) {
+            wave += 0.16D * (1.0D - phase / 12.0D);  // 短促抽搐
+        }
+        double alpha = Math.max(0.0D, Math.min(0.45D, wave));
+        if (alpha <= 0.01D) {
+            return;
+        }
+        int a = (int) Math.round(alpha * 255.0D);
+        var graphics = event.getGuiGraphics();
+        graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (a << 24) | 0x0A1406);
+    }
+
+    /** 腐蚀液气泡粒子 */
+    private static void onRegisterParticleProviders(
+            net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent event) {
+        event.registerSpriteSet(com.deepspacedeployer.registry.ModParticles.CORROSIVE_BUBBLE.get(),
+                com.deepspacedeployer.client.particle.CorrosiveBubbleParticle.Provider::new);
+    }
+
     private static void onRegisterMenuScreens(RegisterMenuScreensEvent event) {
+
         event.register(ModMenus.TERMINAL.get(), MachineScreen::new);
         event.register(ModMenus.CORE.get(), MachineScreen::new);
         event.register(ModMenus.MODULE_PRINTER.get(), MachineScreen::new);

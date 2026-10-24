@@ -238,6 +238,222 @@ public final class Config {
             .defineInRange("corrosion.min_structure_blocks", 1, 1, 64);
 
     /**
+     * <b>腐蚀世界方块</b>（老板 2026-10-24 定：全部主世界生效）。
+     *
+     * <p>不需要 Sable，也不需要坐标换算：贴着液体的方块会被登记成候选，
+     * 泡够时间就删掉并按原版掉落表掉一份。草方块/泥土/石头/所有矿石/深层矿石
+     * 由 {@code #deepspacedeployer:corrosion_immune} 标签保护。</p>
+     */
+    public static final ModConfigSpec.BooleanValue CORROSION_WORLD_BLOCKS = BUILDER
+            .comment("是否腐蚀世界里的普通方块（默认开；免疫清单见标签 corrosion_immune）")
+            .define("corrosion.world_blocks", true);
+
+    /** 腐蚀世界方块时，普通方块泡多少秒 */
+    public static final ModConfigSpec.IntValue CORROSION_WORLD_BLOCK_SECONDS = BUILDER
+            .comment("世界方块（非本模组）泡多少秒消失（默认 8）")
+            .defineInRange("corrosion.world_block_seconds", 8, 1, 600);
+
+    /**
+     * <b>腐蚀 Sable 物理结构</b>（默认关）。
+     *
+     * <p>这条路要反射 Sable + 做 plot 坐标换算，还没实机验证；世界方块模式已经够用，
+     * 所以默认关掉。等坐标那条彻底收口再开。</p>
+     */
+    public static final ModConfigSpec.BooleanValue CORROSION_STRUCTURES = BUILDER
+            .comment("是否腐蚀 Sable 物理结构（默认关；世界方块模式不需要它）")
+            .define("corrosion.structures", false);
+
+    /**
+     * <b>物理结构腐蚀灵敏度</b>（老板 2026-10-24：改成原来的 3/4，现在太灵敏）。
+     *
+     * <p>直接作用在时间上：{@code 需要秒数 = 原秒数 / 灵敏度}。
+     * 0.75 = 慢 33%（8 秒变约 11 秒）；1.0 = 原始速度；越小越迟钝。</p>
+     */
+    public static final ModConfigSpec.DoubleValue CORROSION_STRUCTURE_SENSITIVITY = BUILDER
+            .comment("物理结构腐蚀灵敏度：0.75 = 比原来慢 1/3（默认），1.0 = 原始速度")
+            .defineInRange("corrosion.structure_sensitivity", 0.75D, 0.1D, 1.0D);
+
+    /**
+     * <b>掉落物会被溶液销毁</b>（老板 2026-10-24 定）。
+     */
+    public static final ModConfigSpec.BooleanValue CORROSION_DESTROY_ITEMS = BUILDER
+            .comment("掉进腐蚀液的掉落物会被销毁（带岩浆的嗞啦声）")
+            .define("corrosion.destroy_items", true);
+
+    public static final ModConfigSpec.IntValue CORROSION_ITEM_DESTROY_SECONDS = BUILDER
+            .comment("掉落物泡多少秒被销毁（默认 2 秒）")
+            .defineInRange("corrosion.item_destroy_seconds", 2, 1, 60);
+
+    // ================= 酸蚀采集器 =================
+    public static final ModConfigSpec.IntValue HARVESTER_MIN_SPEED = BUILDER
+            .comment("采集器最低转速（默认 64）")
+            .defineInRange("harvester.min_speed", 64, 1, 512);
+    public static final ModConfigSpec.IntValue HARVESTER_MAX_SPEED = BUILDER
+            .comment("采集器最高转速（默认 256，决定最大范围）")
+            .defineInRange("harvester.max_speed", 256, 2, 1024);
+    public static final ModConfigSpec.DoubleValue HARVESTER_STRESS_COEFFICIENT = BUILDER
+            .comment("应力影响值：stress = 系数 × 转速（默认 16 → 64rpm = 1024su）")
+            .defineInRange("harvester.stress_coefficient", 16.0D, 0.1D, 512.0D);
+    public static final ModConfigSpec.IntValue HARVESTER_MIN_RADIUS = BUILDER
+            .comment("最低转速时的采集半径（默认 3 格）")
+            .defineInRange("harvester.min_radius", 3, 1, 32);
+    public static final ModConfigSpec.IntValue HARVESTER_MAX_RADIUS = BUILDER
+            .comment("最高转速时的采集半径（默认 10 格）")
+            .defineInRange("harvester.max_radius", 10, 1, 64);
+    public static final ModConfigSpec.IntValue HARVESTER_BUFFER = BUILDER
+            .comment("缓存容量（默认 64 个粉尘）")
+            .defineInRange("harvester.buffer_size", 64, 1, 512);
+    public static final ModConfigSpec.IntValue HARVESTER_WORK_INTERVAL = BUILDER
+            .comment("工作间隔（tick，默认 10 = 0.5 秒一次）")
+            .defineInRange("harvester.work_interval", 10, 1, 200);
+    public static final ModConfigSpec.IntValue HARVESTER_BLOCKS_PER_WORK = BUILDER
+            .comment("每次最多挖几块（默认 4，实际 = 4 + 转速/64）")
+            .defineInRange("harvester.blocks_per_work", 4, 1, 256);
+
+    /**
+     * 腐蚀群系里的<b>水会变成腐蚀溶液</b>（老板 2026-10-24 定）。
+     *
+     * <p>群系 JSON 改不了流体，所以由服务端在玩家进入群系时，把附近的水就地换掉。</p>
+     */
+    public static final ModConfigSpec.BooleanValue CORROSION_WATER_TO_SOLUTION = BUILDER
+            .comment("腐蚀群系里的水是否变成腐蚀溶液")
+            .define("corrosion.water_to_solution", true);
+
+    public static final ModConfigSpec.IntValue CORROSION_WATER_CONVERT_RADIUS = BUILDER
+            .comment("换水的水平半径（格，默认 20）")
+            .defineInRange("corrosion.water_convert_radius", 20, 4, 64);
+
+    public static final ModConfigSpec.IntValue CORROSION_WATER_BLOCKS_PER_PASS = BUILDER
+            .comment("每个区块每轮最多换多少格水（默认 256，调小更慢更自然）")
+            .defineInRange("corrosion.water_blocks_per_pass", 256, 16, 16384);
+
+    public static final ModConfigSpec.DoubleValue CORROSION_WATER_FILL_CHANCE = BUILDER
+            .comment("每轮换掉多少比例的水（0.25 = 每轮 25%，约 5 轮铺满，边缘更自然）")
+            .defineInRange("corrosion.water_fill_chance", 0.25D, 0.05D, 1.0D);
+
+    public static final ModConfigSpec.IntValue CORROSION_WATER_CHUNKS_PER_PASS = BUILDER
+            .comment("每次最多处理几个区块的水（默认 4；调大腐蚀海铺得更快）")
+            .defineInRange("corrosion.water_convert_chunks", 4, 1, 64);
+
+    public static final ModConfigSpec.IntValue CORROSION_WATER_CONVERT_INTERVAL = BUILDER
+            .comment("多少 tick 换一次（默认 40 = 2 秒，调小更快更耗）")
+            .defineInRange("corrosion.water_convert_interval", 40, 10, 600);
+
+    /**
+     * 免疫清单里的方块（矿物除外）会被溶液<b>缓慢变成酸蚀沉积物</b>（老板 2026-10-24）。
+     */
+    public static final ModConfigSpec.BooleanValue CORROSION_SEDIMENT_ENABLED = BUILDER
+            .comment("溶液坑底是否缓慢\"长\"出酸蚀沉积物（在液体格里生成，不替换方块）")
+            .define("corrosion.sediment_enabled", true);
+
+    public static final ModConfigSpec.IntValue CORROSION_SEDIMENT_SECONDS = BUILDER
+            .comment("每长一层沉积物需要多少秒（默认 20）")
+            .defineInRange("corrosion.sediment_seconds", 15, 1, 3600);
+
+    public static final ModConfigSpec.IntValue CORROSION_SEDIMENT_MIN_WALLS = BUILDER
+            .comment("判定为\"坑底液体格\"所需的最少实心侧壁数（水平 4 面里，默认 3；2 = 连沟渠也长）")
+            .defineInRange("corrosion.sediment_min_walls", 3, 1, 4);
+
+    public static final ModConfigSpec.IntValue CORROSION_SEDIMENT_LAYER_MAX = BUILDER
+            .comment("一层最多铺多少块（默认 512，防止从岸边一路铺满整片海）")
+            .defineInRange("corrosion.sediment_layer_max", 512, 1, 16384);
+
+    public static final ModConfigSpec.IntValue CORROSION_SEDIMENT_WALL_SEARCH = BUILDER
+            .comment("判坑时每个方向最多找多少格墙（默认 8；坑越大要越大）")
+            .defineInRange("corrosion.sediment_wall_search", 8, 1, 64);
+
+    public static final ModConfigSpec.IntValue CORROSION_SEDIMENT_PER_SCAN = BUILDER
+            .comment("每次扫描最多转变多少块为沉积物（默认 512，够铺满一整层）")
+            .defineInRange("corrosion.sediment_blocks_per_scan", 512, 1, 8192);
+
+    /**
+     * 腐蚀液的<b>浮力</b>（相对水的倍数，老板 2026-10-24：水的一半）。
+     *
+     * <p>实现：在液体里时把<b>向上</b>的速度乘这个系数 —— 0.5 = 上浮只有水的一半，
+     * 明显更"沉"；下沉速度不变。</p>
+     */
+    public static final ModConfigSpec.DoubleValue CORROSION_BUOYANCY = BUILDER
+            .comment("腐蚀液浮力（相对水；0.5 = 一半，1.0 = 和水一样，0 = 完全上浮不起来）")
+            .defineInRange("corrosion.buoyancy", 0.5D, 0.0D, 1.5D);
+
+    /**
+     * 腐蚀液里的<b>水下可见度</b>（相对水的倍数）。
+     *
+     * <p>原版水的可见距离是 {@code FogRenderer.WATER_FOG_DISTANCE = 96} 格。
+     * 0.25 = 只有水的 1/4（24 格），也就是"比水低 3/4"。</p>
+     */
+    public static final ModConfigSpec.DoubleValue CORROSION_UNDERWATER_VISIBILITY = BUILDER
+            .comment("腐蚀液水下可见度（相对水的倍数；0.25 = 水的 1/4 = 24 格）")
+            .defineInRange("corrosion.underwater_visibility", 0.25D, 0.02D, 3.0D);
+
+    /**
+     * 世界方块腐蚀<b>每次最多消掉多少块</b>（老板 2026-10-24：写 4 会"一条一条消失"）。
+     *
+     * <p>调大 = 同时消失的范围更广；性能开销主要在掉落物与方块更新上。</p>
+     */
+    public static final ModConfigSpec.IntValue CORROSION_WORLD_BLOCKS_PER_SCAN = BUILDER
+            .comment("腐蚀世界方块时每次扫描最多消掉多少块（默认 512；调小更慢更省）")
+            .defineInRange("corrosion.world_blocks_per_scan", 512, 1, 8192);
+
+    /** 玩家周围发现接触面的半径（生成出来的腐蚀海靠它尽快铺开） */
+    public static final ModConfigSpec.IntValue CORROSION_DISCOVERY_RADIUS = BUILDER
+            .comment("每秒在玩家周围多少格内发现新的接触面（0=关；生成出来的腐蚀海靠它快速铺开）")
+            .defineInRange("corrosion.discovery_radius", 12, 0, 64);
+
+    /** Sable 单方块质量 → 腐蚀秒数的映射区间 */
+    public static final ModConfigSpec.DoubleValue CORROSION_MASS_FAST_EDGE = BUILDER
+            .comment("Sable 单方块质量 <= 这个值 = 最快档（默认 0.5，Sable 的 #sable:light）")
+            .defineInRange("corrosion.sable_mass_fast", 0.5D, 0.0D, 1000.0D);
+
+    public static final ModConfigSpec.DoubleValue CORROSION_MASS_SLOW_EDGE = BUILDER
+            .comment("Sable 单方块质量 >= 这个值 = 最慢档（默认 4.0，Sable 的 heavy 双台阶）")
+            .defineInRange("corrosion.sable_mass_slow", 4.0D, 0.01D, 10000.0D);
+
+    public static final ModConfigSpec.BooleanValue CORROSION_DEBUG_MASS = BUILDER
+            .comment("调试：把世界方块腐蚀时读到的 Sable 质量打到日志（默认关）")
+            .define("corrosion.debug_mass", false);
+
+    /**
+     * 含水方块（半砖/楼梯里的水或腐蚀液）本身能不能被腐蚀。
+     *
+     * <p>默认开：含水方块仍然是方块，泡在池子里就会被啃掉（连同里面的液体一起消失）。</p>
+     */
+    public static final ModConfigSpec.BooleanValue CORROSION_WATERLOGGED_BLOCKS = BUILDER
+            .comment("含水的方块（半砖/楼梯里装水或腐蚀液）本身是否也会被腐蚀（默认开）")
+            .define("corrosion.corrode_waterlogged_blocks", true);
+
+    /**
+     * 玩家泡进腐蚀液后获得「酸蚀」状态（老板 2026-10-24 定）。
+     */
+    public static final ModConfigSpec.BooleanValue CORROSION_PLAYER_EFFECT = BUILDER
+            .comment("玩家泡在腐蚀液里时是否获得「酸蚀」状态（持续 1 分钟，牛奶洗不掉）")
+            .define("corrosion.player_effect", true);
+
+    /**
+     * 泡进普通水里能不能洗掉「酸蚀」（老板 2026-10-24 定：可以）。
+     *
+     * <p>牛奶洗不掉，但清水能冲掉 —— 给玩家一个反制手段。</p>
+     */
+    public static final ModConfigSpec.BooleanValue CORROSION_WATER_CLEARS_EFFECT = BUILDER
+            .comment("跳进水里是否解除「酸蚀」效果（默认开）")
+            .define("corrosion.water_clears_effect", true);
+
+    /**
+     * 进入<b>腐蚀群系</b>就获得「酸蚀 I」（老板 2026-10-24 定）；浸入液体则是「酸蚀 II」。
+     */
+    public static final ModConfigSpec.BooleanValue CORROSION_BIOME_EFFECT = BUILDER
+            .comment("进入腐蚀群系是否获得「酸蚀 I」")
+            .define("corrosion.biome_effect", true);
+
+    public static final ModConfigSpec.IntValue CORROSION_BIOME_EFFECT_SECONDS = BUILDER
+            .comment("腐蚀群系给的「酸蚀 I」持续时间（秒，默认 10；在群系里会一直刷新）")
+            .defineInRange("corrosion.biome_effect_seconds", 10, 1, 600);
+
+    public static final ModConfigSpec.IntValue CORROSION_PLAYER_EFFECT_SECONDS = BUILDER
+            .comment("「酸蚀」状态持续时间（秒，默认 60）")
+            .defineInRange("corrosion.player_effect_seconds", 60, 1, 600);
+
+    /**
      * 一个方块要被<b>几格</b>溶液贴着才开始腐蚀（默认 1）。
      *
      * <p>老板反馈"太敏感"之后的调节口：调到 2 表示只擦到一个面不算，
@@ -246,6 +462,17 @@ public final class Config {
     public static final ModConfigSpec.IntValue CORROSION_MIN_CONTACT_FACES = BUILDER
             .comment("一个方块至少被几格溶液贴着才腐蚀（1 = 擦到就算；2 = 至少两面）")
             .defineInRange("corrosion.min_contact_faces", 1, 1, 6);
+
+    /**
+     * 溶蚀掉的方块<b>变成掉落物</b>（老板 2026-10-24 定，默认开）。
+     *
+     * <p>偷懒实现：从物理结构里删掉那一块之后，直接在它的<b>世界坐标</b>调
+     * {@code Block.dropResources} —— 用原版掉落表，所以石头掉圆石、原木掉原木，
+     * 不需要碰 Sable 的任何接口。</p>
+     */
+    public static final ModConfigSpec.BooleanValue CORROSION_DROP_ITEMS = BUILDER
+            .comment("溶蚀掉的方块变成掉落物（关掉=什么都不掉）")
+            .define("corrosion.drop_items", true);
 
     /**
      * 断裂机制（老板 2026-10-24 定）：方块泡够时间后先<b>从结构上断裂</b>成落沙实体，

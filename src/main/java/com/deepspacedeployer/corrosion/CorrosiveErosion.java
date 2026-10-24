@@ -75,8 +75,14 @@ public final class CorrosiveErosion {
     private record Rate(int seconds, long computedAt) {
     }
 
-    /** 坐标换算缓存：shift + 访问器 center + 标定命中数 */
-    private record Xform(BlockPos shift, BlockPos accCenter, int hits, long at) {
+    /**
+     * 坐标换算缓存。
+     *
+     * @param shift     pose 逆变换坐标 → <b>plot 坐标</b> 的平移（<b>不含</b> -center）
+     * @param accCenter 访问器自己的 center（读方块时要从 plot 坐标里减掉）
+     * @param bounds    plot 本地盒（越界保护：映射跑飞时直接放弃，绝不误删别的结构）
+     */
+    private record Xform(BlockPos shift, BlockPos accCenter, int[] bounds, int hits, long at) {
         boolean usable() {
             return hits > 0;
         }
@@ -113,6 +119,10 @@ public final class CorrosiveErosion {
         int interval = Math.max(1, Config.CORROSION_SCAN_INTERVAL.get());
         if (server.getTickCount() % interval != 0) {
             return;
+        }
+        WorldCorrosion.tick(server, server.getTickCount(), interval);      // 世界方块（默认开）
+        if (!Config.CORROSION_STRUCTURES.get()) {
+            return;                                                        // 物理结构（默认关）
         }
         if (!CorrosionBridge.available()) {
             if (!warnedNoSable) {
@@ -229,7 +239,12 @@ public final class CorrosiveErosion {
                 continue;
             }
             PROGRESS.remove(key);
-            if (Config.CORROSION_DETACH_ENABLED.get()) {
+
+            // 世界坐标（掉落物/粒子都要用它；plot 坐标是两千万那种，不能用）
+            Vec3 world = CorrosionBridge.toWorld(sub, plotPos);
+            BlockPos worldPos = world == null ? null : BlockPos.containing(world);
+            boolean dropItems = Config.CORROSION_DROP_ITEMS.get() && worldPos != null;
+            if (!dropItems && Config.CORROSION_DETACH_ENABLED.get()) {
                 detach(level, sub, plotPos, state, now);
             }
             if (!CorrosionBridge.removeAt(sub, plotPos.subtract(xform.accCenter()))) {
@@ -237,7 +252,17 @@ public final class CorrosiveErosion {
             }
             SOLIDS.remove(id);                  // 实心数变了，下次重新数
 
-            Vec3 world = CorrosionBridge.toWorld(sub, plotPos);
+            // 偷懒版本：删掉之后直接按原版掉落表掉一份在该方块的世界位置
+            if (dropItems) {
+                try {
+                    net.minecraft.world.level.block.Block.dropResources(state, level, worldPos);
+                } catch (Throwable ignored) {
+                    level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(
+                            level, worldPos.getX() + 0.5D, worldPos.getY() + 0.5D, worldPos.getZ() + 0.5D,
+                            new net.minecraft.world.item.ItemStack(state.getBlock())));
+                }
+            }
+
             double wx = world == null ? plotPos.getX() + 0.5D : world.x;
             double wy = world == null ? plotPos.getY() + 0.5D : world.y;
             double wz = world == null ? plotPos.getZ() + 0.5D : world.z;
@@ -252,14 +277,45 @@ public final class CorrosiveErosion {
         return budget;
     }
 
-    /** 世界坐标 → plot 坐标（加上缓存的平移修正） */
+    /** 世界坐标 → plot 坐标（加上缓存的平移修正，并做越界保护） */
     private static BlockPos toPlotPos(Object sub, BlockPos world, Xform xform) {
         BlockPos raw = CorrosionBridge.toLocal(sub, Vec3.atCenterOf(world));
-        return raw == null ? null : raw.offset(xform.shift());
+        if (raw == null) {
+            return null;
+        }
+        BlockPos plotPos = raw.offset(xform.shift());
+        int[] bounds = xform.bounds();
+        if (bounds != null) {
+            int slack = 16;
+            if (plotPos.getX() < bounds[0] - slack || plotPos.getX() > bounds[3] + slack
+                    || plotPos.getY() < bounds[1] - slack || plotPos.getY() > bounds[4] + slack
+                    || plotPos.getZ() < bounds[2] - slack || plotPos.getZ() > bounds[5] + slack) {
+                return null;                // 映射跑飞了：宁可不腐蚀，也不能读到/删到别的结构
+            }
+        }
+        return plotPos;
     }
 
     // ---------------- 坐标换算 ----------------
 
+    /** 一个候选平移的得分 */
+    private record Cand(BlockPos shift, int inside, int hits, String name) {
+    }
+
+    /**
+     * 取/刷新坐标换算。
+     *
+     * <p>不再靠"数读到几个方块"猜偏移（小结构上会猜错），改成几何约束优先：
+     * 把世界 AABB 的采样点按候选平移映射进 plot 空间，<b>必须落在 plot 本地盒里</b>
+     * （结构方块就在那个盒子里）。落在盒里的点越多越可信，命中实心方块数只用来打平分。</p>
+     *
+     * <p>四个候选（Sable 不同版本/装配方式可能落在其中之一）：</p>
+     * <ol>
+     *   <li>align：plot 盒中心 − pose 盒中心（实测主用这个，量级 2×10^7）；</li>
+     *   <li>zero：pose 逆变换已经是 plot 坐标；</li>
+     *   <li>alignMinusCenter / minusCenter：早期版本里多减了一次 center 的口径。</li>
+     * </ol>
+     */
     private static Xform xform(Object sub, UUID id, AABB box, long now) {
         Xform cached = XFORMS.get(id);
         if (cached != null) {
@@ -272,36 +328,54 @@ public final class CorrosiveErosion {
         if (accCenter == null) {
             return null;
         }
-        BlockPos negCenter = new BlockPos(-accCenter.getX(), -accCenter.getY(), -accCenter.getZ());
         BlockPos rawCenter = CorrosionBridge.toLocal(sub,
                 new Vec3((box.minX + box.maxX) / 2.0D, (box.minY + box.maxY) / 2.0D, (box.minZ + box.maxZ) / 2.0D));
         int[] bounds = CorrosionBridge.localBounds(sub);
+        BlockPos zero = BlockPos.ZERO;
+        BlockPos minusCenter = new BlockPos(-accCenter.getX(), -accCenter.getY(), -accCenter.getZ());
 
-        BlockPos alignShift = negCenter;
+        BlockPos align = zero;
         if (rawCenter != null && bounds != null) {
             BlockPos plotCenter = new BlockPos(
                     (bounds[0] + bounds[3]) / 2, (bounds[1] + bounds[4]) / 2, (bounds[2] + bounds[5]) / 2);
-            alignShift = plotCenter.subtract(rawCenter).offset(negCenter);
+            align = plotCenter.subtract(rawCenter);
         }
+        BlockPos alignMinusCenter = align.offset(minusCenter);
 
-        int alignHits = score(sub, box, alignShift);
-        int zeroHits = score(sub, box, negCenter);
-        BlockPos best = alignHits >= zeroHits ? alignShift : negCenter;
-        int hits = Math.max(alignHits, zeroHits);
-        Xform xform = new Xform(best, accCenter, hits, now);
+        Cand[] cands = {
+                score(sub, box, align, accCenter, bounds, "align"),
+                score(sub, box, zero, accCenter, bounds, "zero"),
+                score(sub, box, alignMinusCenter, accCenter, bounds, "align-center"),
+                score(sub, box, minusCenter, accCenter, bounds, "center-neg"),
+        };
+        Cand best = cands[0];
+        for (Cand c : cands) {
+            if (c.inside() > best.inside() || (c.inside() == best.inside() && c.hits() > best.hits())) {
+                best = c;
+            }
+        }
+        // 只有"落在 plot 盒里"才算可信；纯命中数不够（可能读到别的结构）
+        boolean usable = best.inside() >= 3 && best.hits() > 0;
+        Xform xform = new Xform(best.shift(), accCenter, bounds, usable ? best.hits() : 0, now);
         XFORMS.put(id, xform);
-        if (hits == 0) {
-            warnOnce(id, now, "[深空铸造体][腐蚀] 结构 " + id
-                    + " 的坐标换算两种候选都读不到方块（Sable 版本变了？）→ 该结构不会被腐蚀");
+        StringBuilder sb = new StringBuilder();
+        for (Cand c : cands) {
+            sb.append(c.name()).append("=inside").append(c.inside()).append("/hit").append(c.hits()).append(' ');
+        }
+        if (usable) {
+            DeepSpaceDeployer.LOGGER.info("[深空铸造体][腐蚀] 结构 {} 坐标换算 OK：{}（选用 {}，shift={}）",
+                    id, sb.toString().trim(), best.name(), best.shift());
         } else {
-            DeepSpaceDeployer.LOGGER.info("[深空铸造体][腐蚀] 结构 {} 坐标换算 OK：命中 {}/{}，shift={}",
-                    id, hits, SAMPLES, best);
+            warnOnce(id, now, "[深空铸造体][腐蚀] 结构 " + id + " 的坐标换算全失败（" + sb.toString().trim()
+                    + "）→ 该结构不会被腐蚀");
         }
         return xform;
     }
 
-    private static int score(Object sub, AABB box, BlockPos shift) {
-        int side = Math.max(2, (int) Math.round(Math.cbrt(SAMPLES)));
+    /** 给一个候选平移打分：{落在 plot 盒里的采样点数, 读到实心方块数} */
+    private static Cand score(Object sub, AABB box, BlockPos shift, BlockPos accCenter, int[] bounds, String name) {
+        int side = 3;                                   // 3×3×3 = 27 个采样点
+        int inside = 0;
         int hits = 0;
         double dx = Math.max(1.0D, box.maxX - box.minX);
         double dy = Math.max(1.0D, box.maxY - box.minY);
@@ -316,14 +390,23 @@ public final class CorrosiveErosion {
                     if (raw == null) {
                         continue;
                     }
-                    BlockState state = CorrosionBridge.stateAt(sub, raw.offset(shift));
+                    BlockPos plotPos = raw.offset(shift);
+                    if (bounds != null) {
+                        int slack = 4;
+                        if (plotPos.getX() >= bounds[0] - slack && plotPos.getX() <= bounds[3] + slack
+                                && plotPos.getY() >= bounds[1] - slack && plotPos.getY() <= bounds[4] + slack
+                                && plotPos.getZ() >= bounds[2] - slack && plotPos.getZ() <= bounds[5] + slack) {
+                            inside++;
+                        }
+                    }
+                    BlockState state = CorrosionBridge.stateAt(sub, plotPos.subtract(accCenter));
                     if (state != null && !state.isAir()) {
                         hits++;
                     }
                 }
             }
         }
-        return hits;
+        return new Cand(shift, inside, hits, name);
     }
 
     private static long solidCount(Object sub, UUID id, Xform xform, long now) {
@@ -359,7 +442,9 @@ public final class CorrosiveErosion {
     private static int needTicks(Object sub, UUID id, BlockState state, long now) {
         int seconds = isOurBlock(state) ? secondsForStructure(sub, id, now)
                 : Config.CORROSION_NON_MOD_SECONDS.get();
-        return Math.max(1, seconds) * 20;
+        // 老板 2026-10-24：物理结构判定改成原来的 3/4（默认 0.75 → 时间 ×1.33）
+        double sensitivity = Math.max(0.1D, Math.min(1.0D, Config.CORROSION_STRUCTURE_SENSITIVITY.get()));
+        return (int) Math.ceil(Math.max(1, seconds) * 20 / sensitivity);
     }
 
     private static int secondsForStructure(Object sub, UUID id, long now) {
@@ -475,13 +560,15 @@ public final class CorrosiveErosion {
                 + "，间隔=" + Config.CORROSION_SCAN_INTERVAL.get() + "t"
                 + "，上限=" + Config.CORROSION_MAX_BLOCKS_PER_SCAN.get() + " 块/次"
                 + "，最小贴面=" + Config.CORROSION_MIN_CONTACT_FACES.get()
+                + "，掉落物=" + (Config.CORROSION_DROP_ITEMS.get() ? "开" : "关")
                 + "，本模组 " + Config.CORROSION_SECONDS_FASTEST.get() + "~" + Config.CORROSION_SECONDS_SLOWEST.get() + "s/块"
                 + "，普通 " + Config.CORROSION_NON_MOD_SECONDS.get() + "s/块");
         if (!CorrosionBridge.available()) {
             out.add("→ 桥不可用：没装 Sable 或 API 变了，腐蚀全部停用");
             return out;
         }
-        out.add("→ 只腐蚀【Sable 物理结构】；世界里普通摆放的方块不会被腐蚀（否则腐蚀群系会把自己吃掉）");
+        out.add("→ 世界方块模式：" + WorldCorrosion.describe());
+        out.add("→ 物理结构模式：" + (Config.CORROSION_STRUCTURES.get() ? "开" : "关（corrosion.structures）"));
         long now = server.getTickCount();
         for (ServerLevel level : server.getAllLevels()) {
             Object container = CorrosionBridge.container(level);

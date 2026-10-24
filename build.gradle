@@ -83,6 +83,12 @@ neoForge {
 //       等一期跑通后再决定要不要加编译期依赖。
 // ------------------------------------------------------------
 dependencies {
+
+    // 本地 TerraBlender：只用于编译（群系注入），运行期靠 ModList 判断，没装也不会崩
+    compileOnly files('libs/TerraBlender-neoforge-1.21.1-4.1.0.8.jar')
+    // TODO(采集器)：编译通过后再打开
+    // compileOnly files('libs/create-1.21.1-6.0.10.jar')
+
     // GeckoLib：通用终端的模型与动画（几何/动画都用官方导出器的产物）。
     // 运行期由整合包提供，所以是 compileOnly。
     compileOnly files("libs/geckolib-neoforge-1.21.1-4.9.3.jar")

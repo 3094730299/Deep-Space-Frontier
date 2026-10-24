@@ -43,6 +43,13 @@ public class DeepSpaceDeployer {
         ModItems.register(modEventBus);
         // 高腐蚀溶液：流体类型 + 源/流动两个流体（方块在 ModBlocks、桶在 ModItems）
         com.deepspacedeployer.fluid.ModFluids.register(modEventBus);
+        com.deepspacedeployer.registry.ModParticles.register(modEventBus);
+        com.deepspacedeployer.registry.ModEffects.register(modEventBus);
+        com.deepspacedeployer.registry.ModFeatures.register(modEventBus);
+
+
+        // 群系注入（装 TerraBlender 才生效，没装自动跳过）
+        com.deepspacedeployer.world.CorrosionRegionHook.register();
         ModBlockEntities.register(modEventBus);
         ModMenus.register(modEventBus);
         ModCreativeTabs.register(modEventBus);

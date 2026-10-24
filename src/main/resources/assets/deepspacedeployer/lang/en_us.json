@@ -541,5 +541,12 @@
   "msg.deepspacedeployer.editor_type_limit": "Item type limit reached (%s); remove one first",
   "block.deepspacedeployer.corrosive_solution": "High-Corrosion Solution",
   "fluid_type.deepspacedeployer.corrosive_solution": "High-Corrosion Solution",
-  "item.deepspacedeployer.corrosive_solution_bucket": "High-Corrosion Solution Bucket"
+  "item.deepspacedeployer.corrosive_solution_bucket": "High-Corrosion Solution Bucket",
+  "effect.deepspacedeployer.acid_erosion": "Acid Erosion",
+  "block.deepspacedeployer.acid_sediment": "Acid-Erosion Sediment",
+  "biome.deepspacedeployer.corrosion_wastes": "Corrosion Wastes",
+  "block.deepspacedeployer.sulfur_crystal": "Sulfur Crystal",
+  "block.deepspacedeployer.collector_probe": "Acid Collector Probe",
+  "block.deepspacedeployer.acid_harvester": "Acid Harvester",
+  "item.deepspacedeployer.acid_sediment_dust": "Acid Sediment Dust"
 }

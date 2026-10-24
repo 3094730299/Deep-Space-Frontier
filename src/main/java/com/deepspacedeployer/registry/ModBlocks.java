@@ -118,6 +118,43 @@ public final class ModBlocks {
                                     .liquid()
                                     .sound(SoundType.EMPTY)));
 
+    /**
+     * 酸蚀采集探头（测试用，老板 2026-10-24）：不会被腐蚀，用来物理化后丢进海底坑里测试采集。
+     */
+    public static final DeferredHolder<Block, Block> COLLECTOR_PROBE = BLOCKS.register("collector_probe",
+            () -> new Block(Block.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                    .strength(3.0F)
+                    .sound(SoundType.METAL)
+                    .requiresCorrectToolForDrops()));
+
+    /**
+     * 硫磺水晶（老板 2026-10-24）：贴图直接用桌面那张「硫磺水晶底色.png」。
+     *
+     * <p>会和酸蚀沉积物外壳一起在腐蚀群系地下生成「硫磺晶洞」（原版紫水晶晶洞的模板）。</p>
+     */
+    public static final DeferredHolder<Block, Block> SULFUR_CRYSTAL = BLOCKS.register("sulfur_crystal",
+            () -> new Block(Block.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_YELLOW)
+                    .strength(2.0F)
+                    .lightLevel(state -> 8)                     // 会发光的水晶
+                    .sound(SoundType.GLASS)
+                    .requiresCorrectToolForDrops()));
+
+    /**
+     * 酸蚀沉积物（老板 2026-10-24）：绿黑混杂、带绿色光斑。
+     *
+     * <p>它不是被"腐蚀掉"，而是免疫清单里的方块（矿物除外）泡在溶液里
+     * <b>缓慢沉积</b>转变而来的残渣（见 {@code corrosion/WorldCorrosion}）。</p>
+     */
+    public static final DeferredHolder<Block, Block> ACID_SEDIMENT = BLOCKS.register("acid_sediment",
+            () -> new Block(Block.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.COLOR_GREEN)
+                    .strength(1.5F)
+                    .lightLevel(state -> 4)                 // 光斑会发光
+                    .sound(SoundType.GRAVEL)
+                    .requiresCorrectToolForDrops()));
+
     private static DeferredHolder<Block, MachineBlock> register(MachineKind kind) {
         return BLOCKS.register(kind.id(), () -> new MachineBlock(kind));
     }

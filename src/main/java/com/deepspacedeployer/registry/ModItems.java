@@ -315,6 +315,21 @@ public final class ModItems {
                                     .stacksTo(1)
                                     .craftRemainder(net.minecraft.world.item.Items.BUCKET)));
 
+    /** 酸蚀采集探头（方块物品，测试用） */
+    public static final DeferredHolder<Item, BlockItem> COLLECTOR_PROBE =
+            ITEMS.register("collector_probe",
+                    () -> new BlockItem(ModBlocks.COLLECTOR_PROBE.get(), new Item.Properties()));
+
+    /** 硫磺水晶（方块物品） */
+    public static final DeferredHolder<Item, BlockItem> SULFUR_CRYSTAL =
+            ITEMS.register("sulfur_crystal",
+                    () -> new BlockItem(ModBlocks.SULFUR_CRYSTAL.get(), new Item.Properties()));
+
+    /** 酸蚀沉积物（方块物品） */
+    public static final DeferredHolder<Item, BlockItem> ACID_SEDIMENT =
+            ITEMS.register("acid_sediment",
+                    () -> new BlockItem(ModBlocks.ACID_SEDIMENT.get(), new Item.Properties()));
+
     /** 是不是银行卡（唯一卡 / 老存档里的旧副卡都算） */
     public static boolean isBankCard(ItemStack stack) {
         return !stack.isEmpty() && (stack.is(BANK_CARD.get()) || stack.is(BANK_CARD_SUB.get()));

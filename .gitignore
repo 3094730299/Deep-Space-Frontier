@@ -53,3 +53,9 @@ release/*.zip
 /1.png
 /2.png
 /UI编辑器参考/
+
+# 本地编译依赖（第三方 jar，不进仓库）
+libs/*.jar
+
+# 未完成的功能暂存
+wip-harvester/

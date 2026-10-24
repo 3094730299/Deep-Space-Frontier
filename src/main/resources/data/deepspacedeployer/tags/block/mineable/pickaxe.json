@@ -10,6 +10,10 @@
     "deepspacedeployer:printer_part",
     "deepspacedeployer:precision_fabricator",
     "deepspacedeployer:precision_fabricator_part",
-    "deepspacedeployer:currency_bank"
+    "deepspacedeployer:currency_bank",
+    "deepspacedeployer:acid_sediment",
+    "deepspacedeployer:sulfur_crystal",
+    "deepspacedeployer:collector_probe",
+    "deepspacedeployer:acid_harvester"
   ]
 }
