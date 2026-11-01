@@ -29,7 +29,10 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.CORROSIVE_BUCKET.get());
                         output.accept(ModItems.ACID_SEDIMENT.get());
                         output.accept(ModItems.SULFUR_CRYSTAL.get());
-                        output.accept(ModItems.COLLECTOR_PROBE.get());
+                        output.accept(ModItems.ACID_HARVESTER.get());
+                        output.accept(ModItems.ANTI_CORROSION_BLOCK.get());
+                        output.accept(ModItems.OIL_TANK.get());
+                        output.accept(ModItems.ACID_SEDIMENT_DUST.get());
 
                         output.accept(ModItems.BLUEPRINT_VOUCHER.get());
                         output.accept(ModItems.TIER_UPGRADE_KIT.get());

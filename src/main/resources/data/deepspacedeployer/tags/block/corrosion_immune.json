@@ -56,7 +56,7 @@
     "minecraft:basalt",
     "minecraft:polished_basalt",
     "minecraft:smooth_basalt",
-    "deepspacedeployer:collector_probe",
-    "deepspacedeployer:acid_harvester"
+    "deepspacedeployer:acid_harvester",
+    "deepspacedeployer:anti_corrosion_block"
   ]
 }

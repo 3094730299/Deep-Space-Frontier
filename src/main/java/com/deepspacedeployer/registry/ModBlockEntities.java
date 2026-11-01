@@ -58,4 +58,17 @@ public final class ModBlockEntities {
     }
 
 
+
+    /** 酸蚀采集器 */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.deepspacedeployer.harvester.AcidHarvesterBlockEntity>>
+            ACID_HARVESTER = BLOCK_ENTITIES.register("acid_harvester", () -> BlockEntityType.Builder.of(
+                    com.deepspacedeployer.harvester.AcidHarvesterBlockEntity::new,
+                    ModBlocks.ACID_HARVESTER.get()).build(null));
+
+    /** 小型油仓 */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.deepspacedeployer.blockentity.OilTankBlockEntity>>
+            OIL_TANK = BLOCK_ENTITIES.register("oil_tank", () -> BlockEntityType.Builder.of(
+                    com.deepspacedeployer.blockentity.OilTankBlockEntity::new,
+                    ModBlocks.OIL_TANK.get()).build(null));
+
 }

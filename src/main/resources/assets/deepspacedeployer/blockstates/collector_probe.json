@@ -1,7 +1,0 @@
-{
-  "variants": {
-    "": {
-      "model": "deepspacedeployer:block/collector_probe"
-    }
-  }
-}

@@ -109,3 +109,18 @@
 .theme.on .tname {
   color: #7CE38B;
 }
+
+/* ===================== 图层（自由叠放） =====================
+   所有元素都按 z 排序绘制，同 z 按文档顺序（后写的在上）。
+   z 值约定：底图 0 / 图片 10 / 文本 20 / 状态 30 / 按钮 50 */
+.layer-bg    { z-index: 0;  left: 0; top: 0; width: 100%; height: 100%; }
+.layer-img   { z-index: 10; }
+.layer-text  { z-index: 20; }
+.layer-state { z-index: 30; }
+.layer-btn   { z-index: 50; }
+
+/* ===================== 收购节奏进度条 ===================== */
+.pbar-wrap  { z-index: 30; top: 4; left: 8; width: 272; }
+.pbar       { left: 0; top: 0; width: 272; height: 6; background: #1e2124; border: 1 solid #4a5054; }
+.pbar-fill  { left: 0; top: 0; width: 0; height: 6; background: #5fbf3f; }
+.pbar-label { left: 0; top: 8; height: 10; font-size: 10; color: #b8c0c4; }

@@ -13,7 +13,8 @@
     "deepspacedeployer:currency_bank",
     "deepspacedeployer:acid_sediment",
     "deepspacedeployer:sulfur_crystal",
-    "deepspacedeployer:collector_probe",
-    "deepspacedeployer:acid_harvester"
+    "deepspacedeployer:acid_harvester",
+    "deepspacedeployer:anti_corrosion_block",
+    "deepspacedeployer:oil_tank"
   ]
 }

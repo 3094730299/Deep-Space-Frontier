@@ -1,0 +1,27 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "deepspacedeployer:block/acid_harvester"
+    },
+    "facing=east": {
+      "model": "deepspacedeployer:block/acid_harvester",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "deepspacedeployer:block/acid_harvester",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "deepspacedeployer:block/acid_harvester",
+      "y": 270
+    },
+    "facing=up": {
+      "model": "deepspacedeployer:block/acid_harvester",
+      "x": 270
+    },
+    "facing=down": {
+      "model": "deepspacedeployer:block/acid_harvester",
+      "x": 90
+    }
+  }
+}

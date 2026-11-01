@@ -42,6 +42,9 @@ public final class ClientSetup {
         // ★ 高腐蚀溶液：流体贴图（静止/流动）
         modEventBus.addListener(com.deepspacedeployer.client.CorrosiveFluidClient::register);
         modEventBus.addListener(ClientSetup::onClientSetup);
+        modEventBus.addListener(ClientSetup::onRegisterRenderers);
+        // 防腐方块连接纹理（装了 Create 才生效）
+        modEventBus.addListener(ClientSetup::onModifyBakingResult);
         modEventBus.addListener(ClientSetup::onRegisterParticleProviders);
         // ★ 酸蚀：屏幕时不时渐暗渐明（类似视角抽搐）
         NeoForge.EVENT_BUS.addListener(ClientSetup::onRenderGuiOverlay);
@@ -187,6 +190,8 @@ public final class ClientSetup {
     }
 
     private static void onRegisterMenuScreens(RegisterMenuScreensEvent event) {
+        event.register(com.deepspacedeployer.registry.ModMenus.ACID_HARVESTER.get(),
+                com.deepspacedeployer.client.AcidHarvesterScreen::new);
 
         event.register(ModMenus.TERMINAL.get(), MachineScreen::new);
         event.register(ModMenus.CORE.get(), MachineScreen::new);
@@ -336,4 +341,23 @@ public final class ClientSetup {
 
     private ClientSetup() {
     }
+
+    /** 连接纹理：只有装了 Create 才加载 CTModel 那一套 */
+    private static void onModifyBakingResult(net.neoforged.neoforge.client.event.ModelEvent.ModifyBakingResult event) {
+        if (net.neoforged.fml.ModList.get().isLoaded("create")) {
+            com.deepspacedeployer.client.AntiCorrosionCtmClient.wrapModels(event);
+        }
+    }
+
+
+
+
+    /** 方块实体渲染器（GeckoLib 可选） */
+    private static void onRegisterRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+        if (net.neoforged.fml.ModList.get().isLoaded("geckolib")) {
+            event.registerBlockEntityRenderer(com.deepspacedeployer.registry.ModBlockEntities.OIL_TANK.get(),
+                    ctx -> new com.deepspacedeployer.client.OilTankRenderer());
+        }
+    }
+
 }

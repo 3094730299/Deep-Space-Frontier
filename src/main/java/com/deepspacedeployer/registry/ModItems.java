@@ -315,11 +315,6 @@ public final class ModItems {
                                     .stacksTo(1)
                                     .craftRemainder(net.minecraft.world.item.Items.BUCKET)));
 
-    /** 酸蚀采集探头（方块物品，测试用） */
-    public static final DeferredHolder<Item, BlockItem> COLLECTOR_PROBE =
-            ITEMS.register("collector_probe",
-                    () -> new BlockItem(ModBlocks.COLLECTOR_PROBE.get(), new Item.Properties()));
-
     /** 硫磺水晶（方块物品） */
     public static final DeferredHolder<Item, BlockItem> SULFUR_CRYSTAL =
             ITEMS.register("sulfur_crystal",
@@ -347,4 +342,23 @@ public final class ModItems {
 
     private ModItems() {
     }
+    /** 酸蚀沉积物粉尘（采集器产出；1 方块 = 1 粉尘） */
+    public static final DeferredHolder<Item, Item> ACID_SEDIMENT_DUST =
+            ITEMS.register("acid_sediment_dust", () -> new Item(new Item.Properties()));
+
+    /** 酸蚀采集器（方块物品） */
+    public static final DeferredHolder<Item, BlockItem> ACID_HARVESTER =
+            ITEMS.register("acid_harvester",
+                    () -> new BlockItem(ModBlocks.ACID_HARVESTER.get(), new Item.Properties()));
+
+    /** 防腐方块（方块物品） */
+    public static final DeferredHolder<Item, BlockItem> ANTI_CORROSION_BLOCK =
+            ITEMS.register("anti_corrosion_block",
+                    () -> new BlockItem(ModBlocks.ANTI_CORROSION_BLOCK.get(), new Item.Properties()));
+
+    /** 小型油仓（方块物品） */
+    public static final DeferredHolder<Item, Item> OIL_TANK =
+            ITEMS.register("oil_tank", () -> new com.deepspacedeployer.item.OilTankItem(
+                    ModBlocks.OIL_TANK.get(), new Item.Properties()));
+
 }

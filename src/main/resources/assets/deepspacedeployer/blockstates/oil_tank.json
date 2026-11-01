@@ -1,0 +1,9 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "deepspacedeployer:block/oil_tank_dummy"
+      }
+    }
+  ]
+}

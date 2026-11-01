@@ -14,6 +14,9 @@ public final class ModCapabilities {
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntities.MACHINE.get(),
                 (blockEntity, side) -> blockEntity.itemHandler());
+        // 小型油仓：六面都能接管道 / 泵 / 桶
+        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ModBlockEntities.OIL_TANK.get(),
+                (blockEntity, side) -> blockEntity);
         DeepSpaceDeployer.LOGGER.debug("[深空铸造体] 物品能力已注册");
     }
 

@@ -344,6 +344,9 @@ public final class WorldCorrosion {
         if (below.isAir() || !below.getFluidState().isEmpty()) {
             return false;                   // 底下还是液体 → 没到底
         }
+        if (below.is(com.deepspacedeployer.registry.ModBlocks.ACID_SEDIMENT.get())) {
+            return false;                   // 已经是叠在沉积物上的格子 → 不再铺第二层
+        }
         int walls = 0;
         for (Direction dir : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
             if (hasWall(level, pos, dir)) {
@@ -406,7 +409,12 @@ public final class WorldCorrosion {
             return false;
         }
         BlockState below = level.getBlockState(pos.below());
-        return !below.isAir() && below.getFluidState().isEmpty();
+        if (below.isAir() || !below.getFluidState().isEmpty()) {
+            return false;                  // 底下还是液体 → 没到底
+        }
+        // ★ 底下已经是沉积物 → 这一格是"堆上去的第二层"，不再铺（老板 2026-10-25：
+        //   否则会一层层往上长，最后把海填平）
+        return !below.is(com.deepspacedeployer.registry.ModBlocks.ACID_SEDIMENT.get());
     }
 
     /** 安全地把这一帧的实体拷一份出来（之后不再碰活集合） */

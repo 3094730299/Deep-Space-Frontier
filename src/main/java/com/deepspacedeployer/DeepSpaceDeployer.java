@@ -41,6 +41,7 @@ public class DeepSpaceDeployer {
         // ---- 注册（顺序无所谓，但都要挂在 mod 事件总线上）----
         ModBlocks.register(modEventBus);
         ModItems.register(modEventBus);
+        com.deepspacedeployer.registry.ModDataComponents.register(modEventBus);
         // 高腐蚀溶液：流体类型 + 源/流动两个流体（方块在 ModBlocks、桶在 ModItems）
         com.deepspacedeployer.fluid.ModFluids.register(modEventBus);
         com.deepspacedeployer.registry.ModParticles.register(modEventBus);

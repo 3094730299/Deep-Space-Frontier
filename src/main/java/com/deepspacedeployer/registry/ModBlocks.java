@@ -119,16 +119,6 @@ public final class ModBlocks {
                                     .sound(SoundType.EMPTY)));
 
     /**
-     * 酸蚀采集探头（测试用，老板 2026-10-24）：不会被腐蚀，用来物理化后丢进海底坑里测试采集。
-     */
-    public static final DeferredHolder<Block, Block> COLLECTOR_PROBE = BLOCKS.register("collector_probe",
-            () -> new Block(Block.Properties.of()
-                    .mapColor(net.minecraft.world.level.material.MapColor.METAL)
-                    .strength(3.0F)
-                    .sound(SoundType.METAL)
-                    .requiresCorrectToolForDrops()));
-
-    /**
      * 硫磺水晶（老板 2026-10-24）：贴图直接用桌面那张「硫磺水晶底色.png」。
      *
      * <p>会和酸蚀沉积物外壳一起在腐蚀群系地下生成「硫磺晶洞」（原版紫水晶晶洞的模板）。</p>
@@ -176,4 +166,31 @@ public final class ModBlocks {
 
     private ModBlocks() {
     }
+    /** 酸蚀采集器：Create 应力驱动，挖坑里的酸蚀沉积物 */
+    public static final DeferredHolder<Block, com.deepspacedeployer.harvester.AcidHarvesterBlock> ACID_HARVESTER =
+            BLOCKS.register("acid_harvester", () -> new com.deepspacedeployer.harvester.AcidHarvesterBlock(
+                    Block.Properties.of()
+                            .mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                            .strength(4.0F)
+                            .sound(SoundType.METAL)
+                            .requiresCorrectToolForDrops()
+                            .noOcclusion()));
+
+    /** 防腐方块（老板 2026-10-25）：完全不参与腐蚀，也不长沉积物 */
+    public static final DeferredHolder<Block, Block> ANTI_CORROSION_BLOCK =
+            BLOCKS.register("anti_corrosion_block", () -> new Block(Block.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                    .strength(5.0F, 1200.0F)
+                    .sound(SoundType.METAL)
+                    .requiresCorrectToolForDrops()));
+
+    /** 小型油仓（GeckoLib 模型） */
+    public static final DeferredHolder<Block, com.deepspacedeployer.block.OilTankBlock> OIL_TANK =
+            BLOCKS.register("oil_tank", () -> new com.deepspacedeployer.block.OilTankBlock(
+                    Block.Properties.of()
+                            .mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                            .strength(3.0F)
+                            .sound(SoundType.METAL)
+                            .noOcclusion()));
+
 }

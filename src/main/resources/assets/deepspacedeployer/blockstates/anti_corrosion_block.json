@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "deepspacedeployer:block/anti_corrosion_block"
+    }
+  }
+}

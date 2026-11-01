@@ -546,7 +546,8 @@
   "block.deepspacedeployer.acid_sediment": "Acid-Erosion Sediment",
   "biome.deepspacedeployer.corrosion_wastes": "Corrosion Wastes",
   "block.deepspacedeployer.sulfur_crystal": "Sulfur Crystal",
-  "block.deepspacedeployer.collector_probe": "Acid Collector Probe",
   "block.deepspacedeployer.acid_harvester": "Acid Harvester",
-  "item.deepspacedeployer.acid_sediment_dust": "Acid Sediment Dust"
+  "item.deepspacedeployer.acid_sediment_dust": "Acid Sediment Dust",
+  "block.deepspacedeployer.anti_corrosion_block": "Anti-Corrosion Block",
+  "block.deepspacedeployer.oil_tank": "Small Oil Tank"
 }

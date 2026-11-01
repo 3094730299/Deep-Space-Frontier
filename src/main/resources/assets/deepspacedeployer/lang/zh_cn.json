@@ -546,7 +546,8 @@
   "block.deepspacedeployer.acid_sediment": "酸蚀沉积物",
   "biome.deepspacedeployer.corrosion_wastes": "腐蚀荒原",
   "block.deepspacedeployer.sulfur_crystal": "硫磺水晶",
-  "block.deepspacedeployer.collector_probe": "酸蚀采集探头",
   "block.deepspacedeployer.acid_harvester": "酸蚀采集器",
-  "item.deepspacedeployer.acid_sediment_dust": "酸蚀沉积物粉尘"
+  "item.deepspacedeployer.acid_sediment_dust": "酸蚀沉积物粉尘",
+  "block.deepspacedeployer.anti_corrosion_block": "防腐方块",
+  "block.deepspacedeployer.oil_tank": "小型油仓"
 }

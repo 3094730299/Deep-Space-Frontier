@@ -78,4 +78,11 @@ public final class ModMenus {
     }
 
 
+
+    /** 酸蚀采集器界面 */
+    public static final DeferredHolder<MenuType<?>, MenuType<com.deepspacedeployer.harvester.AcidHarvesterMenu>>
+            ACID_HARVESTER = MENUS.register("acid_harvester",
+            () -> IMenuTypeExtension.create((id, inv, data) -> new com.deepspacedeployer.harvester.AcidHarvesterMenu(
+                    id, inv, new net.neoforged.neoforge.items.ItemStackHandler(1))));
+
 }

@@ -12,7 +12,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "deepspacedeployer:collector_probe"
+          "name": "deepspacedeployer:acid_harvester"
         }
       ]
     }
