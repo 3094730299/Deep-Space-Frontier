@@ -29,6 +29,6 @@ public class OilTankRenderer extends GeoBlockRenderer<OilTankBlockEntity> {
             return;
         }
         OilTankGeoModel.BONES.forEach((boneName, dir) -> baked.getBone(boneName)
-                .ifPresent(bone -> bone.setHidden(!be.hasNeighbor(dir))));
+                .ifPresent(bone -> bone.setHidden(!be.hasFullFace(dir))));
     }
 }

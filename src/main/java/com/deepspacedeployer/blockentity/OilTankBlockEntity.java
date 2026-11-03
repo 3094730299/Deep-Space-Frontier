@@ -68,6 +68,71 @@ public class OilTankBlockEntity extends net.minecraft.world.level.block.entity.B
         return neighbor.isCollisionShapeFullBlock(this.level, neighborPos);
     }
 
+    /**
+     * 相邻方块<b>紧贴油仓的那一面</b>的碰撞箱是否完整。
+     *
+     * <p>和 {@link #hasNeighbor(Direction)} 的区别：那个要求整格是完整碰撞箱，
+     * 半砖 / 楼梯 / 台阶这类"整格不满、但贴着的这一面是满的"方块会被判为没有。
+     * 这里改成在该面所在的平面上采样 4×4 个点，全部落在相邻方块的碰撞箱里才算"面完整"。</p>
+     */
+    public boolean hasFullFace(net.minecraft.core.Direction dir) {
+        if (this.level == null) {
+            return false;
+        }
+        BlockPos neighborPos = this.worldPosition.relative(dir);
+        BlockState neighbor = this.level.getBlockState(neighborPos);
+        if (neighbor.isAir()) {
+            return false;
+        }
+        net.minecraft.world.phys.shapes.VoxelShape shape =
+                neighbor.getCollisionShape(this.level, neighborPos);
+        if (shape.isEmpty()) {
+            return false;
+        }
+        for (int i = 0; i < 4; i++) {
+            for (int j = 0; j < 4; j++) {
+                double a = (i + 0.5D) / 4.0D;
+                double b = (j + 0.5D) / 4.0D;
+                double x;
+                double y;
+                double z;
+                switch (dir.getAxis()) {
+                    case Y -> {
+                        x = a;
+                        y = dir == net.minecraft.core.Direction.UP ? 0.001D : 0.999D;
+                        z = b;
+                    }
+                    case X -> {
+                        x = dir == net.minecraft.core.Direction.EAST ? 0.001D : 0.999D;
+                        y = a;
+                        z = b;
+                    }
+                    default -> {
+                        x = a;
+                        y = b;
+                        z = dir == net.minecraft.core.Direction.SOUTH ? 0.001D : 0.999D;
+                    }
+                }
+                if (!covers(shape, x, y, z)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean covers(net.minecraft.world.phys.shapes.VoxelShape shape,
+                                  double x, double y, double z) {
+        for (net.minecraft.world.phys.AABB box : shape.toAabbs()) {
+            if (x >= box.minX && x <= box.maxX
+                    && y >= box.minY && y <= box.maxY
+                    && z >= box.minZ && z <= box.maxZ) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // ==================== 客户端同步（HUD 要靠它） ====================
 
     /** 把这一格仓里的流体同步给客户端 */
