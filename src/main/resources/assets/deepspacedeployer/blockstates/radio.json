@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "deepspacedeployer:block/radio" },
+    "facing=east": { "model": "deepspacedeployer:block/radio", "y": 90 },
+    "facing=south": { "model": "deepspacedeployer:block/radio", "y": 180 },
+    "facing=west": { "model": "deepspacedeployer:block/radio", "y": 270 }
+  }
+}

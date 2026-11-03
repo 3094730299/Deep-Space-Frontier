@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["NNN", "SSS"],
+  "key": {
+    "N": {"item": "create:copper_nugget"},
+    "S": {"item": "minecraft:string"}
+  },
+  "result": {"id": "deepspacedeployer:radio_wire", "count": 4}
+}

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {"item": "deepspacedeployer:saw_chain"},
+    {"item": "minecraft:iron_nugget"}
+  ],
+  "result": {"id": "deepspacedeployer:saw_chain", "count": 1}
+}

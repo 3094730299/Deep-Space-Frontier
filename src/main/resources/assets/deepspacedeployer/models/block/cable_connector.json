@@ -1,0 +1,59 @@
+{
+  "credit": "Create: Impact Drill - power cable connector",
+  "ambientocclusion": true,
+  "textures": {"particle": "deepspacedeployer:block/cable_connector", "all": "deepspacedeployer:block/cable_connector"},
+  "elements": [
+{
+  "name": "plate",
+  "from": [3, 3, 13],
+  "to": [13, 13, 16],
+  "faces": {
+    "north": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "south": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "east": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "west": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "up": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "down": {"uv": [0, 0, 16, 16], "texture": "#all"}
+  }
+},
+{
+  "name": "body",
+  "from": [5, 5, 6],
+  "to": [11, 11, 13],
+  "faces": {
+    "north": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "south": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "east": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "west": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "up": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "down": {"uv": [0, 0, 16, 16], "texture": "#all"}
+  }
+},
+{
+  "name": "collar",
+  "from": [5.5, 5.5, 4],
+  "to": [10.5, 10.5, 6],
+  "faces": {
+    "north": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "south": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "east": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "west": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "up": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "down": {"uv": [0, 0, 16, 16], "texture": "#all"}
+  }
+},
+{
+  "name": "socket",
+  "from": [6.5, 6.5, 2],
+  "to": [9.5, 9.5, 4],
+  "faces": {
+    "north": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "south": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "east": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "west": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "up": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "down": {"uv": [0, 0, 16, 16], "texture": "#all"}
+  }
+}
+  ]
+}

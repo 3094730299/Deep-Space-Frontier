@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["NN", "NN"],
+  "key": {
+    "N": {"item": "minecraft:iron_nugget"}
+  },
+  "result": {"id": "deepspacedeployer:saw_chain", "count": 1}
+}

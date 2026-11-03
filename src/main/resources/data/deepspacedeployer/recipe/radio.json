@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["CAC", "ARA"],
+  "key": {
+    "C": {"item": "minecraft:copper_ingot"},
+    "A": {"item": "create:andesite_alloy"},
+    "R": {"item": "minecraft:redstone"}
+  },
+  "result": {"id": "deepspacedeployer:radio", "count": 1}
+}

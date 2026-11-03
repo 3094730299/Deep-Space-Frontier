@@ -1,0 +1,20 @@
+{
+  "credit": "Create: Impact Drill - chainsaw bar",
+  "ambientocclusion": true,
+  "textures": {"particle": "deepspacedeployer:block/saw_chain", "all": "deepspacedeployer:block/saw_chain"},
+  "elements": [
+{
+  "name": "rear",
+  "from": [6.5, 3, 16],
+  "to": [9.5, 13, 17],
+  "faces": {
+    "north": {"uv": [0, 0, 3, 1], "texture": "#all"},
+    "south": {"uv": [0, 0, 3, 1], "texture": "#all"},
+    "east": {"uv": [0, 0, 1, 10], "texture": "#all"},
+    "west": {"uv": [0, 0, 1, 10], "texture": "#all"},
+    "up": {"uv": [0, 0, 3, 1], "texture": "#all"},
+    "down": {"uv": [0, 0, 3, 1], "texture": "#all"}
+  }
+}
+  ]
+}

@@ -16,6 +16,23 @@
     "deepspacedeployer:acid_harvester",
     "deepspacedeployer:anti_corrosion_block",
     "deepspacedeployer:oil_tank",
-    "deepspacedeployer:electric_engine"
+    "deepspacedeployer:electric_engine",
+    "deepspacedeployer:control_seat",
+    "deepspacedeployer:hull_core",
+    "deepspacedeployer:small_thruster",
+    "deepspacedeployer:andesite_impact_motor",
+    "deepspacedeployer:brass_impact_motor",
+    "deepspacedeployer:cable_connector",
+    "deepspacedeployer:chain_bar",
+    "deepspacedeployer:corrosive_solution",
+    "deepspacedeployer:industrial_impact_motor",
+    "deepspacedeployer:long_drill_bit",
+    "deepspacedeployer:medium_drill_bit",
+    "deepspacedeployer:radio",
+    "deepspacedeployer:radio_antenna",
+    "deepspacedeployer:sawmill_engine_heavy",
+    "deepspacedeployer:sawmill_engine_medium",
+    "deepspacedeployer:sawmill_engine_small",
+    "deepspacedeployer:short_drill_bit"
   ]
 }

@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["CCC", "SSS"],
+  "key": {
+    "C": {"item": "minecraft:copper_ingot"},
+    "S": {"item": "minecraft:string"}
+  },
+  "result": {"id": "deepspacedeployer:cable", "count": 4}
+}

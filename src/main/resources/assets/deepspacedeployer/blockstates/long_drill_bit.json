@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north,waterlogged=false": { "model": "deepspacedeployer:block/long_drill_bit" },
+    "facing=north,waterlogged=true": { "model": "deepspacedeployer:block/long_drill_bit" },
+    "facing=east,waterlogged=false": { "model": "deepspacedeployer:block/long_drill_bit", "y": 90 },
+    "facing=east,waterlogged=true": { "model": "deepspacedeployer:block/long_drill_bit", "y": 90 },
+    "facing=south,waterlogged=false": { "model": "deepspacedeployer:block/long_drill_bit", "y": 180 },
+    "facing=south,waterlogged=true": { "model": "deepspacedeployer:block/long_drill_bit", "y": 180 },
+    "facing=west,waterlogged=false": { "model": "deepspacedeployer:block/long_drill_bit", "y": 270 },
+    "facing=west,waterlogged=true": { "model": "deepspacedeployer:block/long_drill_bit", "y": 270 },
+    "facing=up,waterlogged=false": { "model": "deepspacedeployer:block/long_drill_bit", "x": 270 },
+    "facing=up,waterlogged=true": { "model": "deepspacedeployer:block/long_drill_bit", "x": 270 },
+    "facing=down,waterlogged=false": { "model": "deepspacedeployer:block/long_drill_bit", "x": 90 },
+    "facing=down,waterlogged=true": { "model": "deepspacedeployer:block/long_drill_bit", "x": 90 }
+  }
+}

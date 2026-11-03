@@ -1,0 +1,49 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": { "item": "minecraft:iron_block" },
+  "results": [ { "id": "deepspacedeployer:long_drill_bit", "count": 1 } ],
+  "sequence": [
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        { "item": "deepspacedeployer:drill_bit_blank" },
+        { "item": "minecraft:iron_block" }
+      ],
+      "results": [ { "id": "deepspacedeployer:drill_bit_blank" } ]
+    },
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        { "item": "deepspacedeployer:drill_bit_blank" },
+        { "item": "minecraft:iron_block" }
+      ],
+      "results": [ { "id": "deepspacedeployer:drill_bit_blank" } ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [ { "item": "deepspacedeployer:drill_bit_blank" } ],
+      "results": [ { "id": "deepspacedeployer:drill_bit_blank" } ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [ { "item": "deepspacedeployer:drill_bit_blank" } ],
+      "results": [ { "id": "deepspacedeployer:drill_bit_blank" } ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [ { "item": "deepspacedeployer:drill_bit_blank" } ],
+      "results": [ { "id": "deepspacedeployer:drill_bit_blank" } ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [ { "item": "deepspacedeployer:drill_bit_blank" } ],
+      "results": [ { "id": "deepspacedeployer:drill_bit_blank" } ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [ { "item": "deepspacedeployer:drill_bit_blank" } ],
+      "results": [ { "id": "deepspacedeployer:drill_bit_blank" } ]
+    }
+  ],
+  "transitional_item": { "id": "deepspacedeployer:drill_bit_blank" }
+}

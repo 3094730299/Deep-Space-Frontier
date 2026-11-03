@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [ "II" ],
+  "key": {
+    "I": { "item": "create:iron_sheet" }
+  },
+  "result": { "id": "deepspacedeployer:saw_blade_medium", "count": 1 }
+}

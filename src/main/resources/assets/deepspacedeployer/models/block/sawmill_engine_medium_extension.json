@@ -1,0 +1,19 @@
+{
+  "credit": "Create: Impact Drill - medium sawmill engine, front arms",
+  "ambientocclusion": true,
+  "textures": {"particle": "deepspacedeployer:block/sawmill_engine_medium", "all": "deepspacedeployer:block/sawmill_engine_medium"},
+  "elements": [
+    {
+      "name": "front",
+      "from": [7, 12, -10],
+      "to": [13, 15, 0],
+      "faces": {"north": {"uv": [0, 0, 6, 3], "texture": "#all"}, "east": {"uv": [0, 0, 16, 3], "texture": "#all"}, "south": {"uv": [0, 0, 6, 3], "texture": "#all"}, "west": {"uv": [0, 0, 16, 3], "texture": "#all"}, "up": {"uv": [0, 0, 6, 16], "texture": "#all"}, "down": {"uv": [0, 0, 6, 16], "texture": "#all"}}
+    },
+    {
+      "name": "front",
+      "from": [7, 1, -10],
+      "to": [13, 4, 0],
+      "faces": {"north": {"uv": [0, 0, 6, 3], "texture": "#all"}, "east": {"uv": [0, 0, 16, 3], "texture": "#all"}, "south": {"uv": [0, 0, 6, 3], "texture": "#all"}, "west": {"uv": [0, 0, 16, 3], "texture": "#all"}, "up": {"uv": [0, 0, 6, 16], "texture": "#all"}, "down": {"uv": [0, 0, 6, 16], "texture": "#all"}}
+    }
+  ]
+}

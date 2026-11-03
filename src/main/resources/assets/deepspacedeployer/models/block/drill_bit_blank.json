@@ -1,0 +1,7 @@
+{
+  "credit": "Create: Impact Drill - in-world bit is drawn by its block entity renderer",
+  "textures": {
+    "particle": "deepspacedeployer:block/drill_bit"
+  },
+  "elements": []
+}

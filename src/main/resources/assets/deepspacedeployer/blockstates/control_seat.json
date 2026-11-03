@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"deepspacedeployer:block/control_seat"},"facing=south":{"model":"deepspacedeployer:block/control_seat","y":180},"facing=east":{"model":"deepspacedeployer:block/control_seat","y":90},"facing=west":{"model":"deepspacedeployer:block/control_seat","y":270}}}

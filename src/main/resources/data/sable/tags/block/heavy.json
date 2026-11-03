@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "deepspacedeployer:andesite_impact_motor",
+    "deepspacedeployer:brass_impact_motor",
+    "deepspacedeployer:industrial_impact_motor"
+  ]
+}

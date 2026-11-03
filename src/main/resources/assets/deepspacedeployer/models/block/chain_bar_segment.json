@@ -1,0 +1,20 @@
+{
+  "credit": "Create: Impact Drill - chain_bar_segment",
+  "ambientocclusion": true,
+  "textures": {"particle": "deepspacedeployer:block/chain_bar", "all": "deepspacedeployer:block/chain_bar"},
+  "elements": [
+    {
+      "from": [7, 4, 0],
+      "to": [9, 12, 16],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 8], "texture": "#all"},
+        "east": {"uv": [0, 0, 16, 8], "texture": "#all"},
+        "south": {"uv": [0, 0, 2, 8], "texture": "#all"},
+        "west": {"uv": [0, 0, 16, 8], "texture": "#all"},
+        "up": {"uv": [0, 0, 2, 16], "texture": "#all"},
+        "down": {"uv": [0, 0, 2, 16], "texture": "#all"}
+      }
+    }
+  ],
+  "display": {}
+}

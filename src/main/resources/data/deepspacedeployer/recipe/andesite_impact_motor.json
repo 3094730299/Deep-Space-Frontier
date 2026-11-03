@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ISI",
+    "CBC",
+    "ITI"
+  ],
+  "key": {
+    "I": { "item": "create:iron_sheet" },
+    "S": { "item": "create:shaft" },
+    "C": { "item": "create:cogwheel" },
+    "B": { "item": "create:andesite_casing" },
+    "T": { "item": "create:fluid_tank" }
+  },
+  "result": { "id": "deepspacedeployer:andesite_impact_motor", "count": 1 }
+}

@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "facing=north": { "model": "deepspacedeployer:block/chain_bar" },
+    "facing=east": { "model": "deepspacedeployer:block/chain_bar", "y": 90 },
+    "facing=south": { "model": "deepspacedeployer:block/chain_bar", "y": 180 },
+    "facing=west": { "model": "deepspacedeployer:block/chain_bar", "y": 270 },
+    "facing=up": { "model": "deepspacedeployer:block/chain_bar", "x": 270 },
+    "facing=down": { "model": "deepspacedeployer:block/chain_bar", "x": 90 }
+  }
+}

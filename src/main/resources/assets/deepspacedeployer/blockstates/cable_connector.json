@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "facing=north": { "model": "deepspacedeployer:block/cable_connector" },
+    "facing=south": { "model": "deepspacedeployer:block/cable_connector", "y": 180 },
+    "facing=east": { "model": "deepspacedeployer:block/cable_connector", "y": 90 },
+    "facing=west": { "model": "deepspacedeployer:block/cable_connector", "y": 270 },
+    "facing=up": { "model": "deepspacedeployer:block/cable_connector", "x": 270 },
+    "facing=down": { "model": "deepspacedeployer:block/cable_connector", "x": 90 }
+  }
+}

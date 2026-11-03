@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:plains",
+    "minecraft:forest",
+    "minecraft:taiga",
+    "minecraft:desert",
+    "minecraft:snowy_plains",
+    "minecraft:savanna"
+  ]
+}

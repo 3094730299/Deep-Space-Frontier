@@ -1,0 +1,34 @@
+{
+  "credit": "Create: Impact Drill - saw_blade_medium",
+  "ambientocclusion": false,
+  "textures": {"particle": "deepspacedeployer:block/saw_blade", "all": "deepspacedeployer:block/saw_blade"},
+  "elements": [
+    {
+      "name": "blade",
+      "from": [-8, 7, -8],
+      "to": [24, 9, 24],
+      "faces": {
+        "up": {"uv": [0, 0, 16, 16], "texture": "#all"},
+        "down": {"uv": [0, 0, 16, 16], "texture": "#all"}
+      }
+    },
+    {
+      "name": "hub",
+      "from": [7, 4, 7],
+      "to": [9, 12, 9],
+      "faces": {
+        "north": {"uv": [2, 5, 4, 13], "texture": "#all"},
+        "east": {"uv": [2, 5, 4, 13], "texture": "#all"},
+        "south": {"uv": [2, 5, 4, 13], "texture": "#all"},
+        "west": {"uv": [2, 5, 4, 13], "texture": "#all"},
+        "up": {"uv": [2, 5, 4, 13], "texture": "#all"},
+        "down": {"uv": [2, 5, 4, 13], "texture": "#all"}
+      }
+    }
+  ],
+  "display": {
+    "ground": {"translation": [0, 3, 0], "scale": [0.25, 0.25, 0.25]},
+    "gui": {"rotation": [30, -135, 0], "scale": [0.625, 0.625, 0.625]},
+    "fixed": {"rotation": [0, -180, 0], "scale": [0.5, 0.5, 0.5]}
+  }
+}

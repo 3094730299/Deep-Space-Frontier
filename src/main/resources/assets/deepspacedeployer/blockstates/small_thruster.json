@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "facing=up": {"model": "deepspacedeployer:block/small_thruster"},
+    "facing=down": {"model": "deepspacedeployer:block/small_thruster", "x": 180},
+    "facing=north": {"model": "deepspacedeployer:block/small_thruster", "x": 90},
+    "facing=south": {"model": "deepspacedeployer:block/small_thruster", "x": 270},
+    "facing=east": {"model": "deepspacedeployer:block/small_thruster", "x": 90, "y": 90},
+    "facing=west": {"model": "deepspacedeployer:block/small_thruster", "x": 90, "y": 270}
+  }
+}

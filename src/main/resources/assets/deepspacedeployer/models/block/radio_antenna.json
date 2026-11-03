@@ -1,0 +1,33 @@
+{
+  "credit": "Create: Impact Drill - radio antenna",
+  "ambientocclusion": true,
+  "textures": {"particle": "deepspacedeployer:block/radio_antenna", "all": "deepspacedeployer:block/radio_antenna"},
+  "elements": [
+{
+  "name": "base",
+  "from": [5, 0, 5],
+  "to": [11, 2, 11],
+  "faces": {
+    "north": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "south": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "east": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "west": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "up": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "down": {"uv": [0, 0, 16, 16], "texture": "#all"}
+  }
+},
+{
+  "name": "mast",
+  "from": [6.5, 2, 6.5],
+  "to": [9.5, 16, 9.5],
+  "faces": {
+    "north": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "south": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "east": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "west": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "up": {"uv": [0, 0, 16, 16], "texture": "#all"},
+    "down": {"uv": [0, 0, 16, 16], "texture": "#all"}
+  }
+}
+  ]
+}

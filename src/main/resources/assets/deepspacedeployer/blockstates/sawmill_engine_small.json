@@ -1,0 +1,10 @@
+{
+  "variants": {
+    "facing=north": { "model": "deepspacedeployer:block/sawmill_engine_small" },
+    "facing=east": { "model": "deepspacedeployer:block/sawmill_engine_small", "y": 90 },
+    "facing=south": { "model": "deepspacedeployer:block/sawmill_engine_small", "y": 180 },
+    "facing=west": { "model": "deepspacedeployer:block/sawmill_engine_small", "y": 270 },
+    "facing=up": { "model": "deepspacedeployer:block/sawmill_engine_small", "x": 270 },
+    "facing=down": { "model": "deepspacedeployer:block/sawmill_engine_small", "x": 90 }
+  }
+}

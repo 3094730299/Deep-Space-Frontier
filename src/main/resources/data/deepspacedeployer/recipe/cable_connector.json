@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": ["CAC", " A "],
+  "key": {
+    "C": {"item": "minecraft:copper_ingot"},
+    "A": {"item": "create:andesite_alloy"}
+  },
+  "result": {"id": "deepspacedeployer:cable_connector", "count": 1}
+}

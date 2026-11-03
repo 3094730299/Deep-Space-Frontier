@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "facing=north,part=main": {"model": "deepspacedeployer:block/hull_core", "y": 180},
+    "facing=north,part=end_one": {"model": "deepspacedeployer:block/hull_core", "y": 180},
+    "facing=north,part=end_two": {"model": "deepspacedeployer:block/hull_core", "y": 180},
+    "facing=east,part=main": {"model": "deepspacedeployer:block/hull_core", "y": 270},
+    "facing=east,part=end_one": {"model": "deepspacedeployer:block/hull_core", "y": 270},
+    "facing=east,part=end_two": {"model": "deepspacedeployer:block/hull_core", "y": 270},
+    "facing=south,part=main": {"model": "deepspacedeployer:block/hull_core"},
+    "facing=south,part=end_one": {"model": "deepspacedeployer:block/hull_core"},
+    "facing=south,part=end_two": {"model": "deepspacedeployer:block/hull_core"},
+    "facing=west,part=main": {"model": "deepspacedeployer:block/hull_core", "y": 90},
+    "facing=west,part=end_one": {"model": "deepspacedeployer:block/hull_core", "y": 90},
+    "facing=west,part=end_two": {"model": "deepspacedeployer:block/hull_core", "y": 90}
+  }
+}
