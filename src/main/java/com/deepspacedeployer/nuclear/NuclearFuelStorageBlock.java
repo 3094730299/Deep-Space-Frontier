@@ -15,6 +15,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.level.LevelReader;
+import com.simibubi.create.content.kinetics.base.IRotate;
 
 /**
  * 核燃料棒存储仓：1 格方块，正面朝玩家。
@@ -25,7 +27,7 @@ import org.jetbrains.annotations.Nullable;
  *   <li>内部 6 个燃料槽 + long 电力缓存（M2/M3）</li>
  * </ul>
  */
-public class NuclearFuelStorageBlock extends Block implements EntityBlock {
+public class NuclearFuelStorageBlock extends Block implements EntityBlock, IRotate {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final MapCodec<NuclearFuelStorageBlock> CODEC =
@@ -46,6 +48,38 @@ public class NuclearFuelStorageBlock extends Block implements EntityBlock {
         builder.add(FACING);
     }
 
+    /** 传动杆接在正面的左右两侧 */
+    public static Direction[] shaftFaces(BlockState state) {
+        Direction facing = state.getValue(FACING);
+        return new Direction[]{facing.getClockWise(), facing.getCounterClockWise()};
+    }
+
+    @Override
+    public boolean hasShaftTowards(LevelReader world, BlockPos pos, BlockState state, Direction face) {
+        for (Direction d : shaftFaces(state)) {
+            if (d == face) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** 旋转轴 = 左右两侧那条水平轴（与正面垂直） */
+    @Override
+    public Direction.Axis getRotationAxis(BlockState state) {
+        return state.getValue(FACING).getClockWise().getAxis();
+    }
+
+    /** 传动杆接入的侧面（给护目镜/提示用） */
+    public static boolean isShaftSide(BlockState state, Direction side) {
+        return hasAny(state, side);
+    }
+
+    private static boolean hasAny(BlockState state, Direction side) {
+        Direction facing = state.getValue(FACING);
+        return side == facing.getClockWise() || side == facing.getCounterClockWise();
+    }
+
     /** 放置时正面朝玩家 */
     @Nullable
     @Override
@@ -61,7 +95,7 @@ public class NuclearFuelStorageBlock extends Block implements EntityBlock {
                                                                  BlockEntityType<T> type) {
         return (lvl, pos, st, be) -> {
             if (be instanceof NuclearFuelStorageBlockEntity storage) {
-                storage.serverTick();
+                storage.tick();
             }
         };
     }

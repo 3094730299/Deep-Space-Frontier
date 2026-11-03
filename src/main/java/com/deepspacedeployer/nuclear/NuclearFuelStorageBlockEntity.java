@@ -4,7 +4,7 @@ import com.deepspacedeployer.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -17,7 +17,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * <p>数值照《核燃料棒存储仓-实施文档》：6 个燃料槽、缓存 1152 亿 FE（long）。
  * M2 接 FE 能力、M3 双进度条、M4 发电结算、M5 热量、M6 传动杆、M7 UI。</p>
  */
-public class NuclearFuelStorageBlockEntity extends BlockEntity {
+public class NuclearFuelStorageBlockEntity extends KineticBlockEntity {
 
     public static final int SLOT_COUNT = 6;
     public static final long ENERGY_CAPACITY = 115_200_000_000L;
@@ -50,9 +50,24 @@ public class NuclearFuelStorageBlockEntity extends BlockEntity {
         return this.rods;
     }
 
-    /** 当前是否应该发电：缓存没满就发（M6 会再叠加"传动杆要转"的条件） */
+    /** 当前是否应该发电：传动杆在转 + 付得起维持耗电 + 缓存没满 */
     public boolean shouldGenerate() {
-        return this.energy < ENERGY_CAPACITY;
+        return Math.abs(this.getSpeed()) > 0.01F
+                && this.energy >= IDLE_FE_PER_TICK
+                && this.energy < ENERGY_CAPACITY;
+    }
+
+    /** 应力：240 SU × 当前转速（Create 用 stressImpact 表现，这里返回 240） */
+    @Override
+    public float calculateStressApplied() {
+        return 240.0F;
+    }
+
+    /** 每 tick：先让 Create 处理动力学，再做发电结算 */
+    @Override
+    public void tick() {
+        super.tick();
+        serverTick();
     }
 
     /**
@@ -63,6 +78,9 @@ public class NuclearFuelStorageBlockEntity extends BlockEntity {
             return;
         }
         boolean generating = shouldGenerate();
+        if (generating) {
+            this.energy -= IDLE_FE_PER_TICK;      // 开启状态维持耗电
+        }
         long produced = 0L;
         boolean changed = false;
         for (int i = 0; i < this.rods.getSlots(); i++) {
@@ -189,15 +207,15 @@ public class NuclearFuelStorageBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+        super.write(tag, registries, clientPacket);
         tag.putLong("Energy", this.energy);
         tag.put("Rods", this.rods.serializeNBT(registries));
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+        super.read(tag, registries, clientPacket);
         this.energy = tag.getLong("Energy");
         if (tag.contains("Rods")) {
             this.rods.deserializeNBT(registries, tag.getCompound("Rods"));
