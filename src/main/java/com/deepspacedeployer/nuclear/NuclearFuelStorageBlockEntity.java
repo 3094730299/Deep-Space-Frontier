@@ -26,6 +26,20 @@ public class NuclearFuelStorageBlockEntity extends KineticBlockEntity {
     public static final int ROD_LIFETIME_TICKS = 576_000;
     public static final int MAX_WORK_RPM = 256;
     public static final int IDLE_FE_PER_TICK = 500;
+    /** 熔岩级热量（文档 §九-3：待游戏内标定，先取 1000K） */
+    public static final double HEAT_KELVIN = 1000.0D;
+    /** 不发电时的环境温度 */
+    public static final double AMBIENT_KELVIN = 300.0D;
+
+    /** 当前温度：正在发电才是熔岩级 */
+    public double currentTemperature() {
+        return shouldGenerate() ? HEAT_KELVIN : AMBIENT_KELVIN;
+    }
+
+    /** 给能力注册用：任意面都给同一个热量接口（相邻面传热由 Mek 自己判断） */
+    public mekanism.api.heat.IHeatHandler heatHandler() {
+        return new NuclearHeatHandler(this::currentTemperature, AMBIENT_KELVIN);
+    }
 
     private long energy;
 

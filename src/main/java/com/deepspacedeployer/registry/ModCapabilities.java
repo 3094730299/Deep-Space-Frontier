@@ -26,6 +26,12 @@ public final class ModCapabilities {
         // 核燃料棒存储仓的 6 个燃料槽（漏斗/机械手可进出）
         event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntities.NUCLEAR_FUEL_STORAGE.get(),
                 (blockEntity, side) -> blockEntity.rods());
+        // 核燃料棒存储仓：Mekanism 热量（六面都提供，按相邻面传热）
+        if (net.neoforged.fml.ModList.get().isLoaded("mekanism")) {
+            event.registerBlockEntity(mekanism.common.capabilities.Capabilities.HEAT,
+                    ModBlockEntities.NUCLEAR_FUEL_STORAGE.get(),
+                    (blockEntity, side) -> blockEntity.heatHandler());
+        }
         DeepSpaceDeployer.LOGGER.debug("[深空铸造体] 物品能力已注册");
     }
 

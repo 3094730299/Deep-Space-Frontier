@@ -88,6 +88,9 @@ dependencies {
     compileOnly files('libs/TerraBlender-neoforge-1.21.1-4.1.0.8.jar')
     // Create 及其内嵌库（只用于编译酸蚀采集器）
     compileOnly files('libs/create-1.21.1-6.0.10.jar')
+compileOnly files('libs/mekanism-core.jar')
+
+compileOnly files('libs/mekanism.jar')
 compileOnly files('libs/dev.ryanhcode.sable.sable-sable_rapier-1.21.1-2.0.5.jar')
 compileOnly files('libs/flightcontrol.jar')
 compileOnly files('libs/sable-companion-common-1.21.1-1.6.0.jar')
