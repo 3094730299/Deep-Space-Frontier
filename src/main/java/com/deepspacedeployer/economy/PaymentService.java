@@ -1,6 +1,7 @@
 package com.deepspacedeployer.economy;
 
 import com.deepspacedeployer.Company;
+import com.deepspacedeployer.blockentity.CurrencyBankBlockEntity;
 import com.deepspacedeployer.item.CurrencyItem;
 import com.deepspacedeployer.registry.ModItems;
 import net.minecraft.ChatFormatting;
@@ -9,29 +10,27 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.UUID;
-
 /**
- * 统一支付：<b>实体公司币 → 公司账户 → 通用账户</b>。
+ * 统一支付（<b>P4-1：现金 → 玩家账户</b>，不再有公司维度）。
  *
- * <p>规则来自 P0-3：</p>
+ * <p>规则：</p>
  * <ol>
- *   <li>先花付款公司自己的实体券；</li>
- *   <li>实体券不够全款时，先花光手里的实体券，再用公司账户补；</li>
- *   <li>公司账户也不够，再用通用账户补；</li>
- *   <li>实体券够全款时，按 1 元券优先，再按 5 → 10 → 20 → 50 → 100
- *       从小到大拿整张；最后一张超过价格就“打散”，<b>找零只给 1 元券</b>；</li>
- *   <li>只收付款公司自己的券，别家公司的券不参与。</li>
+ *   <li>先花手里的实体币（六家公司 1:1 等值，随便花哪家的）；</li>
+ *   <li>实体币够全款时：按 1 元优先，再 5 → 10 → 20 → 50 → 100 从小到大拿整张；
+ *       最后一张超过价格就"打散"，<b>找零只给 1 元券</b>；</li>
+ *   <li>实体币不够：先花光手里的实体币，剩下的从<b>玩家账户</b>（{@link PlayerAccounts}）扣；</li>
+ *   <li>账户也不够 → 付款失败，手里/账户里的钱一分不动。</li>
  * </ol>
  *
- * <p>账户/通用补足的部分不产生找零；只有实体券超额时才找零。</p>
+ * <p>以前这里是"实体券 → 公司账户 → 通用账户"三段；公司维度下线之后
+ * 后两段其实是一笔钱，所以合成一段，避免"同一笔余额被算两次"导致少付钱。</p>
  */
 public final class PaymentService {
 
     /**
      * @param cashUsed    实际用掉的实体券面值（找零后净值）
-     * @param accountUsed 公司账户补的部分
-     * @param genericUsed 通用账户补的部分
+     * @param accountUsed 从玩家账户扣的部分
+     * @param genericUsed 旧"通用账户"补的部分（现在是 0，只为兼容旧调用点保留字段）
      * @param change      找零的 1 元券数量
      */
     public record Result(long cashUsed, long accountUsed, long genericUsed, long change) {
@@ -39,31 +38,37 @@ public final class PaymentService {
 
     private static final CurrencyDenomination[] DENOMINATIONS = CurrencyDenomination.VALUES;
 
-    /** 实体券 + 公司账户 + 通用账户，任意组合够全款即可。 */
-    public static boolean canPay(ServerPlayer player, UUID account, Company company, long amount) {
+    /** 找零发哪家公司的券（和货币银行取现金同一个发钞方） */
+    private static final Company ISSUER = CurrencyBankBlockEntity.CASH_ISSUER;
+
+    private static PlayerAccounts accounts(ServerPlayer player) {
+        return PlayerAccounts.get(player.serverLevel());
+    }
+
+    private static long balance(ServerPlayer player) {
+        return accounts(player).get(player.getUUID());
+    }
+
+    /** 实体币 + 玩家账户够不够付全款。 */
+    public static boolean canPay(ServerPlayer player, long amount) {
         if (amount <= 0L) {
             return true;
         }
-        CompanyFunds funds = CompanyFunds.get(player.server);
-        long accountBalance = account == null ? 0L : funds.balance(account, company);
-        long generic = account == null ? 0L : funds.generic(account);
-        return cashTotal(player, company) + accountBalance + generic >= amount;
+        return cashTotal(player) + balance(player) >= amount;
     }
 
     /**
-     * 付款：实体券 → 公司账户 → 通用账户。
+     * 付款：实体币 → 玩家账户。
      *
-     * @return null=三边加起来都不够；否则返回支付明细
+     * @return null = 两边加起来都不够；否则返回支付明细
      */
-    public static Result pay(ServerPlayer player, UUID account, Company company, long amount) {
+    public static Result pay(ServerPlayer player, long amount) {
         if (amount <= 0L) {
             return new Result(0L, 0L, 0L, 0L);
         }
-        CompanyFunds funds = CompanyFunds.get(player.server);
-        long[] available = cashCounts(player, company);
+        long[] available = cashCounts(player);
         long cashTotal = cashTotal(available);
-        long accountBalance = account == null ? 0L : funds.balance(account, company);
-        long genericBalance = account == null ? 0L : funds.generic(account);
+        long accountBalance = balance(player);
 
         // 1) 实体券够全款：只用实体券，按 1 元优先 + 打散 + 只找 1 元
         if (cashTotal >= amount) {
@@ -71,64 +76,50 @@ public final class PaymentService {
             if (plan == null) {
                 return null;
             }
-            long change = plan[DENOMINATIONS.length] ;
+            long change = plan[DENOMINATIONS.length];
             for (int i = 0; i < DENOMINATIONS.length; i++) {
-                if (plan[i] > 0L && !remove(player, company, DENOMINATIONS[i], plan[i])) {
+                if (plan[i] > 0L && !remove(player, DENOMINATIONS[i], plan[i])) {
                     return null;
                 }
             }
-            giveCash(player, company, change);
+            giveCash(player, change);
             player.displayClientMessage(Component.translatable(
                     "msg.deepspacedeployer.cash_paid", amount, change)
                     .withStyle(ChatFormatting.GREEN), true);
             return new Result(amount, 0L, 0L, change);
         }
 
-        // 2) 实体券不够：先花光实体券，再用公司账户，最后通用账户
+        // 2) 实体券不够：先花光实体券，剩下的从玩家账户扣
         long remaining = amount - cashTotal;
-        long accountUsed = Math.min(accountBalance, remaining);
-        remaining -= accountUsed;
-        long genericUsed = Math.min(genericBalance, remaining);
-        remaining -= genericUsed;
-        if (remaining > 0L) {
+        if (accountBalance < remaining) {
             return null;
         }
-
-        removeAllCash(player, company);
-        if (accountUsed > 0L) {
-            funds.add(account, company, -accountUsed);
-        }
-        if (genericUsed > 0L) {
-            funds.addGeneric(account, -genericUsed);
-        }
-        long supplement = accountUsed + genericUsed;
-        if (cashTotal > 0L && supplement > 0L) {
+        removeAllCash(player);
+        accounts(player).take(player.getUUID(), remaining);
+        if (cashTotal > 0L) {
             player.displayClientMessage(Component.translatable(
-                    "msg.deepspacedeployer.cash_paid_mixed", cashTotal, supplement)
+                    "msg.deepspacedeployer.cash_paid_mixed", cashTotal, remaining)
                     .withStyle(ChatFormatting.GREEN), true);
         }
-        return new Result(cashTotal, accountUsed, genericUsed, 0L);
+        return new Result(cashTotal, remaining, 0L, 0L);
     }
 
-    /** 退款：按支付明细原路退回（实体券退 1 元券，账户/通用回账户）。 */
-    public static void refund(ServerPlayer player, UUID account, Company company, Result result) {
+    /** 退款：账户部分回账户，实体券部分按 1 元券退。 */
+    public static void refund(ServerPlayer player, Result result) {
         if (result == null) {
             return;
         }
-        CompanyFunds funds = CompanyFunds.get(player.server);
-        if (result.accountUsed() > 0L) {
-            funds.add(account, company, result.accountUsed());
-        }
-        if (result.genericUsed() > 0L) {
-            funds.addGeneric(account, result.genericUsed());
+        long toAccount = result.accountUsed() + result.genericUsed();
+        if (toAccount > 0L) {
+            accounts(player).add(player.getUUID(), toAccount);
         }
         if (result.cashUsed() > 0L) {
-            giveCash(player, company, result.cashUsed());
+            giveCash(player, result.cashUsed());
         }
     }
 
-    /** 给实体币（退款也用），按 1 元券发；单叠最多 100。 */
-    public static void giveCash(ServerPlayer player, Company company, long amount) {
+    /** 给实体币（退款/找零用），按 1 元券发；单叠最多 100。 */
+    public static void giveCash(ServerPlayer player, long amount) {
         if (amount <= 0L) {
             return;
         }
@@ -136,8 +127,7 @@ public final class PaymentService {
         long left = amount;
         while (left > 0L) {
             int count = (int) Math.min(100L, left);
-            ItemStack stack = new ItemStack(
-                    ModItems.currencyItem(company, CurrencyDenomination.ONE), count);
+            ItemStack stack = new ItemStack(ModItems.currencyItem(ISSUER, CurrencyDenomination.ONE), count);
             if (!inventory.add(stack)) {
                 player.drop(stack, false);
             }
@@ -182,8 +172,8 @@ public final class PaymentService {
         return plan;
     }
 
-    private static long cashTotal(ServerPlayer player, Company company) {
-        return cashTotal(cashCounts(player, company));
+    private static long cashTotal(ServerPlayer player) {
+        return cashTotal(cashCounts(player));
     }
 
     private static long cashTotal(long[] counts) {
@@ -194,12 +184,13 @@ public final class PaymentService {
         return total;
     }
 
-    private static long[] cashCounts(ServerPlayer player, Company company) {
+    /** 手里所有实体币按面额合计（不再区分公司） */
+    private static long[] cashCounts(ServerPlayer player) {
         long[] counts = new long[DENOMINATIONS.length];
         Inventory inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             CurrencyItem currency = ModItems.currencyOf(inventory.getItem(i));
-            if (currency == null || currency.company() != company) {
+            if (currency == null) {
                 continue;
             }
             counts[currency.denomination().ordinal()] += inventory.getItem(i).getCount();
@@ -207,15 +198,13 @@ public final class PaymentService {
         return counts;
     }
 
-    private static boolean remove(ServerPlayer player, Company company,
-                                  CurrencyDenomination denomination, long count) {
+    private static boolean remove(ServerPlayer player, CurrencyDenomination denomination, long count) {
         Inventory inventory = player.getInventory();
         long left = count;
         for (int i = 0; i < inventory.getContainerSize() && left > 0L; i++) {
             ItemStack stack = inventory.getItem(i);
             CurrencyItem currency = ModItems.currencyOf(stack);
-            if (currency == null || currency.company() != company
-                    || currency.denomination() != denomination) {
+            if (currency == null || currency.denomination() != denomination) {
                 continue;
             }
             int take = (int) Math.min(left, stack.getCount());
@@ -225,12 +214,11 @@ public final class PaymentService {
         return left <= 0L;
     }
 
-    private static void removeAllCash(ServerPlayer player, Company company) {
+    private static void removeAllCash(ServerPlayer player) {
         Inventory inventory = player.getInventory();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack stack = inventory.getItem(i);
-            CurrencyItem currency = ModItems.currencyOf(stack);
-            if (currency != null && currency.company() == company) {
+            if (ModItems.currencyOf(stack) != null) {
                 inventory.removeItem(i, stack.getCount());
             }
         }

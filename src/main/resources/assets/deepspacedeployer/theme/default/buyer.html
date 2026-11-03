@@ -2,12 +2,11 @@
 <!--
   收购投送机 —— buyer.html
   ================================================================
-  数据键：{{公司}} {{账户}} {{余额}} {{等级}} {{声望}}
-          data-if="在线" / data-if="!在线" / data-if="被挡" / data-if="自动收购"
+  数据键：{{公司}} {{主人}} {{余额}} {{等级}} {{声望}} {{自动收购}}
+          data-if="在线" / data-if="未工作" / data-if="被挡" / data-if="是我的" / data-if="未绑定"
   列表：  收购价[]（{{名称}} {{单价}}）
-  动作：  toggle_autosell / sell_now / open_transfer
-  原生占位：data-slot="card"（银行卡槽）data-slot="input9"（3×3 投料格）
-            data-slot="player"（玩家背包，固定在最底部）
+  动作：  toggle_autosell / sell_now / bind_owner / unbind_owner
+  原生占位：data-slot="input9"（3×3 投料格）data-slot="player"（玩家背包，固定在最底部）
 
   ⚠️ 版面预算：画布 288×270，玩家背包占最下面 76px（y=186 起）——
      所以上面所有内容必须塞进 186px。塞不下时打
@@ -28,45 +27,34 @@
 
     <div class="bar">
       <div class="title">{{公司}}</div>
-      <div class="chip" data-if="在线">已开机</div>
-      <div class="chip off" data-if="!在线">未插卡</div>
+      <div class="chip" data-if="是我的">我的机器</div>
+      <div class="chip off" data-if="未绑定">无主</div>
       <div class="chip off" data-if="被挡">挡</div>
+      <div class="chip">{{等级}} · 声望 {{声望}}</div>
     </div>
 
     <div class="warn" data-if="被挡">⚠ 上方被整格方块挡住，这台机器不工作</div>
     <div class="warn" data-if="未工作">⚠ {{未工作原因}}</div>
 
-    <!-- ==== 收购节奏进度条：卖出瞬间满，随后按真实批次间隔回落 ==== -->
-    <div class="pbar-wrap" data-if="在线">
-      <div class="pbar"><div class="pbar-fill" data-progress="收购进度"></div></div>
-      <div class="pbar-label">{{收购状态}} · {{收购进度}}%</div>
-    </div>
-    <div class="pbar-wrap" data-if="!在线">
-      <div class="pbar"><div class="pbar-fill" data-progress="0"></div></div>
-      <div class="pbar-label">停机</div>
-    </div>
-
     <div class="info">
-      <div class="col">
-        <div class="v gold">账户 {{账户}} · {{余额}}</div>
-      </div>
-      <div class="col">
-        <div class="v accent">{{等级}} · 声望 {{声望}}</div>
+      <div class="col" style="width:100%">
+        <div class="v gold">主人 {{主人}} · 余额 {{余额}}</div>
       </div>
     </div>
 
-    <!-- 槽位行只放槽位（左边卡槽 + 3×3 投料格），按钮另起一行 —— 
-         挤在同一行会把按钮推到界面外（真发生过） -->
+    <!-- 槽位行只放槽位（3×3 投料格），按钮另起一行 ——
+         收购机 P3 起不用银行卡，卡槽已去掉 -->
     <div class="slotgrid">
-      <div data-slot="card" class="slot"></div>
-      <div data-slot="input9" class="slots9" style="left:22"></div>
-      <div class="hint">卡槽 · 3×3 投料格</div>
+      <div data-slot="input9" class="slots9" style="left:6"></div>
+      <div class="hint">3×3 投料格（要卖的物品放这里）</div>
     </div>
 
-    <div class="btns">
+    <div class="btns" style="height:18">
       <div class="btn" data-action="toggle_autosell">自动：{{自动收购}}</div>
       <div class="btn" data-action="sell_now">立即收购</div>
-      <!-- 资金转化已删（老板 2026-10-19：改到货币银行里） -->
+      <!-- 归属：无主时可绑定，绑了自己才能解绑（P3） -->
+      <div class="btn" data-if="未绑定" data-action="bind_owner">绑定主人</div>
+      <div class="btn" data-if="是我的" data-action="unbind_owner">解绑</div>
     </div>
 
     <div class="list short">

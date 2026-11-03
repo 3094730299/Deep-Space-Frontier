@@ -4,7 +4,6 @@ import com.deepspacedeployer.Company;
 import com.deepspacedeployer.blockentity.MachineBlockEntity;
 import com.deepspacedeployer.economy.CompanyFunds;
 import com.deepspacedeployer.economy.PaymentService;
-import com.deepspacedeployer.economy.WalletService;
 import com.deepspacedeployer.factory.PhysicsBlueprintLibrary;
 import com.deepspacedeployer.menu.MachineMenu;
 import com.deepspacedeployer.net.MarketPayload;
@@ -168,13 +167,15 @@ public final class MarketActions {
         } else {
             // 以币：买方要在**这张挂单的公司**里有账户余额或足够的实体币
             long price = listing.price();
-            if (!PaymentService.canPay(player, player.getUUID(), company, price)) {
-                WalletService.companyInsufficientMessage(player);
+            if (!PaymentService.canPay(player, price)) {
+                player.displayClientMessage(Component.translatable(
+                        "msg.deepspacedeployer.bank_insufficient_balance"), true);
                 return;
             }
-            payment = PaymentService.pay(player, player.getUUID(), company, price);
+            payment = PaymentService.pay(player, price);
             if (payment == null) {
-                WalletService.companyInsufficientMessage(player);
+                player.displayClientMessage(Component.translatable(
+                        "msg.deepspacedeployer.bank_insufficient_balance"), true);
                 return;
             }
         }
@@ -220,7 +221,7 @@ public final class MarketActions {
                 player.drop(listing.barter().copyWithCount(listing.barterCount()), false);
             }
         } else {
-            PaymentService.refund(player, player.getUUID(), company, payment);
+            PaymentService.refund(player, payment);
         }
     }
 

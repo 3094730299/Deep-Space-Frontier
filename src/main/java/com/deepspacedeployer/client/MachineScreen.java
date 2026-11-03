@@ -4,7 +4,6 @@ import com.deepspacedeployer.Company;
 import com.deepspacedeployer.Tier;
 import com.deepspacedeployer.blockentity.MachineBlockEntity;
 import com.deepspacedeployer.blockentity.MachineKind;
-import com.deepspacedeployer.economy.CardData;
 import com.deepspacedeployer.factory.BlueprintInfo;
 import com.deepspacedeployer.menu.MachineMenu;
 import com.deepspacedeployer.net.ModuleListPayload;
@@ -122,6 +121,10 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     /** 收购站的"结算公司"按钮：3 个等级都不归公司，界面里选按哪家结算 */
     private Button buyerCompanyButton;
     private int lastBuyerCompany = -1;
+    /** 收购机归属（P3）：[绑定] / [解绑] 两个按钮，按归属状态决定谁亮 */
+    private Button buyerBindButton;
+    private Button buyerUnbindButton;
+    private int lastOwnerState = -1;
 
     // ---------------- 界面主题 ----------------
     /** 主题宿主：四个方块共用这个类，但读的 html 不一样（按 kind 挑） */
@@ -140,6 +143,34 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         String text = Component.translatable("gui.deepspacedeployer.buyer_company",
                 company().displayName()).getString();
         return Component.literal(fit(text, 110));
+    }
+
+    /** 收购机归属一行字（P3）：未绑定 / 你 / 其他玩家 */
+    private Component ownerLine() {
+        return switch (this.menu.ownerState()) {
+            case 1 -> Component.translatable("gui.deepspacedeployer.buyer_owner_me");
+            case 2 -> Component.translatable("gui.deepspacedeployer.buyer_owner_other");
+            default -> Component.translatable("gui.deepspacedeployer.buyer_owner_none");
+        };
+    }
+
+    /** 主题里用的短版归属词（"主人 {{主人}}" 这样拼） */
+    private String ownerShort() {
+        return switch (this.menu.ownerState()) {
+            case 1 -> Component.translatable("gui.deepspacedeployer.buyer_owner_me_short").getString();
+            case 2 -> Component.translatable("gui.deepspacedeployer.buyer_owner_other_short").getString();
+            default -> Component.translatable("gui.deepspacedeployer.buyer_owner_none_short").getString();
+        };
+    }
+
+    /** [绑定] 只有无主时能点；[解绑] 只有"我是主人"时能点 */
+    private void applyOwnerButtonState() {
+        if (this.buyerBindButton != null) {
+            this.buyerBindButton.active = this.menu.ownerState() == 0;
+        }
+        if (this.buyerUnbindButton != null) {
+            this.buyerUnbindButton.active = this.menu.ownerState() == 1;
+        }
     }
 
     public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
@@ -284,14 +315,23 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
     private ThemeData buildThemeData() {
         MachineKind kind = this.menu.kind();
         ThemeData d = new ThemeData();
-        ItemStack card = this.menu.getSlot(0).getItem();
         Company company = company();
         boolean companyBound = kind.isCompanyBound();
 
         d.put("公司", kind == MachineKind.BUYER
                 ? company.displayName().getString()
                 : (companyBound ? company.displayName().getString() : "中立设施"));
-        d.put("账户", CardData.accountName(card));
+        if (kind == MachineKind.BUYER) {
+            // 收购机 P3：没有卡账户，改显示"主人"+ 主人账户余额
+            d.put("账户", ownerLine().getString());
+            d.put("主人", ownerShort());
+            d.put("未绑定", this.menu.ownerState() == 0);
+            d.put("是我的", this.menu.ownerState() == 1);
+        } else {
+            // 2026-11-02：不再靠卡认账户，主题里也显示"看界面的人"
+            d.put("账户", this.minecraft != null && this.minecraft.player != null
+                    ? this.minecraft.player.getGameProfile().getName() : "");
+        }
         d.put("余额", this.menu.localBalance());
         d.put("等级", Tier.byIndex(this.menu.tierRank()).displayName().getString());
         d.put("声望", this.menu.reputation());
@@ -574,19 +614,25 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                 return true;
             }
             case "toggle_autosell" -> {
-                sendAction(MachineMenu.ACTION_UI_BASE);
+                // 收购机的服务端动作 id 是 1/2（旧代码错发成 150+，服务端当"客户端动作"忽略，
+                // 主题上的「自动收购 / 立即收购」按钮等于点了没反应 —— 2026-11-02 顺手修掉）
+                sendAction(1);
                 return true;
             }
             case "sell_now" -> {
-                sendAction(MachineMenu.ACTION_UI_BASE + 2);
+                sendAction(2);
+                return true;
+            }
+            case "bind_owner" -> {
+                sendAction(5);
+                return true;
+            }
+            case "unbind_owner" -> {
+                sendAction(6);
                 return true;
             }
             case "assemble" -> {
                 sendAction(MachineMenu.ACTION_ASSEMBLE);
-                return true;
-            }
-            case "open_transfer" -> {
-                sendAction(MachineMenu.ACTION_OPEN_TRANSFER);
                 return true;
             }
             case "pick_target" -> {
@@ -741,11 +787,9 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
             }
 
             case BUYER -> {
-                // 收购机不归公司：3 个等级物品是固定的，按哪家公司结算在这里选。
-                this.buyerCompanyButton = Button.builder(buyerCompanyLabel(),
-                                b -> sendAction(3))
-                        .bounds(x + 164, y + 18, 116, 18).build();
-                addRenderableWidget(this.buyerCompanyButton);
+                // 2026-11-02：只保留实验集团，收购机固定按它结算 —— 「选公司」按钮不再显示
+                this.buyerCompanyButton = null;
+                this.lastBuyerCompany = Company.DEFAULT.ordinal();
 
                 // 三个按钮必须分开摆：早先三个都放在 y+112，矩形互相包含，
                 // 而原版命中是按"加入顺序"取第一个 → 视觉上最上层的「查看账户余额」点不到
@@ -753,6 +797,13 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                 this.autoSellButton = button(labelFor(this.menu.autoSell()), x + 8, y + 96, 118, 1);
                 addRenderableWidget(this.autoSellButton);
                 addRenderableWidget(button("gui.deepspacedeployer.buyer_sell_now", x + 130, y + 96, 100, 2));
+                // 归属（P3）：无主时只有[绑定]能点，有主（且是我）时只有[解绑]能点
+                this.buyerBindButton = button("gui.deepspacedeployer.buyer_bind", x + 8, y + 118, 70, 5);
+                addRenderableWidget(this.buyerBindButton);
+                this.buyerUnbindButton = button("gui.deepspacedeployer.buyer_unbind", x + 82, y + 118, 70, 6);
+                addRenderableWidget(this.buyerUnbindButton);
+                this.lastOwnerState = this.menu.ownerState();
+                applyOwnerButtonState();
                 // 「查看账户余额」按钮删掉了（老板说多余）：账户 / 余额 / 等级声望本来就一直显示在顶上
                 // 「资金转化」按钮删掉了（老板 2026-10-19：换成货币银行，收购站不再有入口）
                 // 收购清单从 y+140 开始画（在按钮下面），见 renderSellList
@@ -1000,6 +1051,14 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                 this.buyerCompanyButton.setMessage(buyerCompanyLabel());
             }
         }
+        // 收购机归属变了（绑定/解绑后服务端数据槽会更新）→ 刷新两个按钮的可用状态
+        if (this.menu.kind() == MachineKind.BUYER) {
+            int owner = this.menu.ownerState();
+            if (owner != this.lastOwnerState) {
+                this.lastOwnerState = owner;
+                applyOwnerButtonState();
+            }
+        }
         if (this.menu.kind() != MachineKind.BUYER || this.autoSellButton == null) {
             // 市场：挂单列表变了（别人挂/买/撤）就重建一次列表按钮
             if (this.menu.kind() == MachineKind.MARKET
@@ -1127,12 +1186,6 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
      * <p>机器界面这一侧由服务端直接改方块实体，所以这里只是"补显示"，
      * 让玩家不用重新开关界面就能看到卡回来了。</p>
      */
-    public void acceptCard(ItemStack card) {
-        if (card == null || card.isEmpty()) {
-            return;
-        }
-        this.menu.getSlot(0).set(card.copyWithCount(1));
-    }
 
     // ---------------- 数据 ----------------
 
@@ -1229,7 +1282,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         graphics.fill(x + 1, y + 1, x + this.imageWidth - 1, y + this.imageHeight - 1, BG_INNER);
         graphics.fill(x + 1, y + 15, x + this.imageWidth - 1, y + 16, ACCENT);
 
-        graphics.fill(x + 7, y + 19, x + 25, y + 37, SLOT_BG);
+        // 收购机 P3 起不用银行卡：不画那个卡槽的底
 
         if (this.menu.kind() == MachineKind.BUYER || this.menu.kind() == MachineKind.CORE) {
             for (int row = 0; row < 3; row++) {
@@ -1293,7 +1346,6 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
         ItemStack card = this.menu.getSlot(0).getItem();
         Company company = company();
         boolean online = this.menu.online();
-        String account = CardData.accountName(card);
         Tier tier = Tier.byIndex(this.menu.tierRank());
 
         boolean leftGrid = this.menu.kind() == MachineKind.BUYER || this.menu.kind() == MachineKind.CORE;
@@ -1304,13 +1356,25 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
                         ? company.displayName()
                         : Component.translatable("gui.deepspacedeployer.market_unowned"),
                 infoX, 19, ACCENT, false);
-        graphics.drawString(this.font,
-                Component.translatable(account.isEmpty()
-                        ? "gui.deepspacedeployer.account_none"
-                        : "gui.deepspacedeployer.account", account), infoX, 31, TEXT, false);
-        graphics.drawString(this.font,
-                Component.translatable("gui.deepspacedeployer.local_balance", this.menu.localBalance()),
-                infoX, 43, TEXT, false);
+        if (this.menu.kind() == MachineKind.BUYER) {
+            // 收购机 P3：第一行是"主人"，第二行是主人账户余额（钱不再存在方块里）
+            graphics.drawString(this.font, ownerLine(), infoX, 31, TEXT, false);
+            graphics.drawString(this.font,
+                    Component.translatable("gui.deepspacedeployer.buyer_account_balance",
+                            this.menu.localBalance()),
+                    infoX, 43, TEXT, false);
+        } else {
+            // 2026-11-02：不再靠卡认账户，直接显示"你看界面的这个玩家的名字"
+            String viewerName = this.minecraft != null && this.minecraft.player != null
+                    ? this.minecraft.player.getGameProfile().getName() : "";
+            graphics.drawString(this.font,
+                    Component.translatable(viewerName.isEmpty()
+                            ? "gui.deepspacedeployer.account_none"
+                            : "gui.deepspacedeployer.account", viewerName), infoX, 31, TEXT, false);
+            graphics.drawString(this.font,
+                    Component.translatable("gui.deepspacedeployer.local_balance", this.menu.localBalance()),
+                    infoX, 43, TEXT, false);
+        }
         // 等级那一行：寄售市场没有等级，就只显示声望
         graphics.drawString(this.font, this.menu.kind().hasTier()
                         ? Component.translatable("gui.deepspacedeployer.tier_and_rep",

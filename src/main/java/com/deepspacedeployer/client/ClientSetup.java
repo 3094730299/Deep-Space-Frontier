@@ -197,7 +197,6 @@ public final class ClientSetup {
         event.register(ModMenus.CORE.get(), MachineScreen::new);
         event.register(ModMenus.MODULE_PRINTER.get(), MachineScreen::new);
         event.register(ModMenus.BUYER.get(), MachineScreen::new);
-        event.register(ModMenus.TRANSFER.get(), TransferScreen::new);
         event.register(ModMenus.TERMINAL_UI.get(), TerminalScreen::new);
         event.register(ModMenus.CURRENCY_BANK.get(), CurrencyBankScreen::new);
     }
@@ -357,6 +356,8 @@ public final class ClientSetup {
         if (net.neoforged.fml.ModList.get().isLoaded("geckolib")) {
             event.registerBlockEntityRenderer(com.deepspacedeployer.registry.ModBlockEntities.OIL_TANK.get(),
                     ctx -> new com.deepspacedeployer.client.OilTankRenderer());
+        event.registerBlockEntityRenderer(com.deepspacedeployer.registry.ModBlockEntities.ELECTRIC_ENGINE.get(),
+                    ctx -> new com.deepspacedeployer.client.ElectricEngineRenderer());
         }
     }
 

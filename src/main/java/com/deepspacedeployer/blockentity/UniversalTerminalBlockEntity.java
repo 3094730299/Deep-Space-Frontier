@@ -1,11 +1,9 @@
 package com.deepspacedeployer.blockentity;
 
 import com.deepspacedeployer.Company;
-import com.deepspacedeployer.economy.CardData;
 import com.deepspacedeployer.economy.CompanyFunds;
 import com.deepspacedeployer.economy.PaymentService;
 import com.deepspacedeployer.economy.ReputationData;
-import com.deepspacedeployer.economy.WalletService;
 import com.deepspacedeployer.registry.ModBlockEntities;
 import com.deepspacedeployer.shop.ShopData;
 import com.deepspacedeployer.shop.TradeEntry;
@@ -49,7 +47,7 @@ public class UniversalTerminalBlockEntity extends BlockEntity implements GeoBloc
     public static final String ANIM_PLACE = "放置";
     public static final String CONTROLLER = "main";
     /** 卡槽数量 = 公司数量（几种卡就有几种公司） */
-    public static final int SLOT_COUNT = Company.COUNT;
+    public static final int SLOT_COUNT = 0;   // 2026-11-02：卡槽整体删除
     /** 页面大小（商店列表每页条数） */
     public static final int PAGE_SIZE = 8;
 
@@ -80,48 +78,20 @@ public class UniversalTerminalBlockEntity extends BlockEntity implements GeoBloc
         return hasCompany;
     }
 
-    /** 扫一遍卡槽，决定当前公司 */
+    /** 2026-11-02：只保留实验集团 —— 终端固定按它结算，不再靠卡槽认公司。 */
     public void refreshCompany() {
-        Company found = null;
-        for (int i = 0; i < SLOT_COUNT && found == null; i++) {
-            found = companyOf(items.get(i));
-        }
-        if (found == null) {
-            hasCompany = false;
-        } else {
-            hasCompany = true;
-            company = found;
-        }
+        company = Company.DEFAULT;
+        hasCompany = true;
         setChanged();
     }
 
-    /** 从一张卡上认出公司（按显示名里是否含公司名匹配） */
+    /** 卡已删除：终端固定按实验集团结算 */
     public static Company companyOf(ItemStack stack) {
-        if (stack.isEmpty() || !CardData.isCard(stack)) {
-            return null;
-        }
-        String label = stack.getHoverName().getString();
-        for (Company c : Company.VALUES) {
-            if (label.contains(c.cnName()) || label.contains(c.enName())) {
-                return c;
-            }
-        }
-        // 认不出公司名的卡：用主卡标签兜底（"银行卡"这种）
         return null;
     }
 
-    /** 当前用于付款的卡（第一张能认出公司的卡；没有就用第一张卡） */
+    /** 卡已删除 */
     public ItemStack activeCard() {
-        for (int i = 0; i < SLOT_COUNT; i++) {
-            if (companyOf(items.get(i)) != null) {
-                return items.get(i);
-            }
-        }
-        for (int i = 0; i < SLOT_COUNT; i++) {
-            if (!items.get(i).isEmpty()) {
-                return items.get(i);
-            }
-        }
         return ItemStack.EMPTY;
     }
 
@@ -139,35 +109,9 @@ public class UniversalTerminalBlockEntity extends BlockEntity implements GeoBloc
         return ShopData.get().buyOffers(company());
     }
 
-    /** 买第 index 个商品（用卡槽里的卡付款） */
+    /** 买第 index 个商品（2026-11-02 起：不需要卡，直接扣操作玩家的账户） */
     public boolean buy(ServerPlayer player, int index) {
-        ItemStack card = activeCard();
-        if (card.isEmpty()) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.need_card"), true);
-            return false;
-        }
-        if (!hasCompany) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.terminal_need_company"), true);
-            return false;
-        }
-        // 未绑定的新卡：先查 2 张上限
-        if (!CardData.hasAccount(card) && !WalletService.canAdd(player)) {
-            WalletService.limitMessage(player);
-            return false;
-        }
-        CardData.bindIfMissing(card, player);
-        UUID account = CardData.ownerAccount(card);
-        if (account == null) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.no_account"), false);
-            return false;
-        }
-        if (WalletService.isVoided(player.server, card)) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.card_voided"), false);
-            return false;
-        }
-        // 老卡的便携余额迁进账户，并补登记卡表
-        CardData.migrateToAccount(card, CompanyFunds.get(player.server), account);
-        WalletService.ensureRegistered(player, card);
+        UUID account = player.getUUID();
         List<TradeEntry> list = offers();
         if (index < 0 || index >= list.size()) {
             return false;
@@ -183,12 +127,14 @@ public class UniversalTerminalBlockEntity extends BlockEntity implements GeoBloc
                     entry.reputation(), reputation), true);
             return false;
         }
-        if (!PaymentService.canPay(player, account, company, entry.price())) {
-            WalletService.companyInsufficientMessage(player);
+        if (!PaymentService.canPay(player, entry.price())) {
+            player.displayClientMessage(Component.translatable(
+                    "msg.deepspacedeployer.bank_insufficient_balance"), true);
             return false;
         }
         if (!pay(player, account, entry.price())) {
-            WalletService.companyInsufficientMessage(player);
+            player.displayClientMessage(Component.translatable(
+                    "msg.deepspacedeployer.bank_insufficient_balance"), true);
             return false;
         }
         ReputationData.get(player.server).addSpent(account, company, entry.price());
@@ -198,13 +144,13 @@ public class UniversalTerminalBlockEntity extends BlockEntity implements GeoBloc
         }
         setChanged();
         player.displayClientMessage(Component.translatable("msg.deepspacedeployer.bought",
-                result.getHoverName(), entry.price(), CardData.accountName(card)), false);
+                result.getHoverName(), entry.price(), player.getGameProfile().getName()), false);
         return true;
     }
 
-    /** 扣款：账户优先；账户不够时自动用实体币，找零只给 1 元券。 */
+    /** 扣款：现金优先，不够的部分从玩家账户扣（P4-1 起没有公司维度）。 */
     private boolean pay(ServerPlayer player, UUID account, long amount) {
-        return PaymentService.pay(player, account, company, amount) != null;
+        return PaymentService.pay(player, amount) != null;
     }
 
     // ---------------- 动画 / 每 tick ----------------
@@ -309,7 +255,7 @@ public class UniversalTerminalBlockEntity extends BlockEntity implements GeoBloc
     /** 只允许放"卡" */
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        return CardData.isCard(stack);
+        return false;
     }
 
     @Override

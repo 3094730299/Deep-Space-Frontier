@@ -201,18 +201,37 @@ public class MachineBlock extends Block implements EntityBlock {
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof MachineBlockEntity machine) {
-            if (kind == MachineKind.CORE && TEARDOWN.add(pos)) {
-                try {
-                    machine.dropEverything();          // 先把肚子里的东西吐出来
-                    com.deepspacedeployer.block.PrinterPartBlock.removeAll(level, pos);
-                } finally {
-                    TEARDOWN.remove(pos);
+            // 收购投送机（P3 有主机器）：别人拆有主的机器 → 什么都不掉，连内容物也不掉
+            boolean denyDrops = kind == MachineKind.BUYER && machine.buyerOwnedByOther(player);
+            if (!denyDrops) {
+                if (kind == MachineKind.CORE && TEARDOWN.add(pos)) {
+                    try {
+                        machine.dropEverything();          // 先把肚子里的东西吐出来
+                        com.deepspacedeployer.block.PrinterPartBlock.removeAll(level, pos);
+                    } finally {
+                        TEARDOWN.remove(pos);
+                    }
+                } else {
+                    machine.dropEverything();
                 }
-            } else {
-                machine.dropEverything();
             }
         }
         return super.playerWillDestroy(level, pos, state, player);
+    }
+
+    /**
+     * 方块本体的掉落（掉落表）也受归属限制：别人拆有主的收购投送机时机器直接消失，
+     * 既不吐内容物，也不掉方块物品。
+     */
+    @Override
+    public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state,
+                              BlockEntity blockEntity, ItemStack tool) {
+        if (blockEntity instanceof MachineBlockEntity machine
+                && machine.kind() == MachineKind.BUYER
+                && machine.buyerOwnedByOther(player)) {
+            return;
+        }
+        super.playerDestroy(level, player, pos, state, blockEntity, tool);
     }
 
     @Override
@@ -332,19 +351,10 @@ public class MachineBlock extends Block implements EntityBlock {
         if (stack.getItem() instanceof com.deepspacedeployer.item.MachineTargetItem) {
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
-        if (!ModItems.isBankCard(stack)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-        if (!level.isClientSide) {
-            be.insertCard(stack, player);
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.card_inserted",
-                    Component.translatable("block.deepspacedeployer." + kind.id())), true);
-            openMenu(player, pos, be);
-        }
-        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
 
-    /** 空手右键：直接开界面（不需要插卡）；插卡只是"让机器能花钱" */
+    /** 空手右键：直接开界面（不需要插卡；机器能不能用也不再跟卡有关） */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player,
                                                BlockHitResult hitResult) {

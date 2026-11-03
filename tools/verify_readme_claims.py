@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """
 交接文档自检：验证 README-交接.md 里声称的事实是否与实际代码/资源一致。
 
@@ -151,8 +151,8 @@ def main():
     # 收购投送机：顶上有方块 → 不工作 + 界面提示
     mm = read(J, "menu", "MachineMenu.java")
     checks += [
-        ("投送机「顶上有方块不工作」：数据槽（14/16）与判定都在",
-         "DATA_BLOCKED_ABOVE = 14" in mm and "DATA_COUNT = 16" in mm
+        ("投送机「顶上有方块不工作」：数据槽（14/17）与判定都在",
+         "DATA_BLOCKED_ABOVE = 14" in mm and "DATA_COUNT = 17" in mm
          and "public boolean blockedAbove()" in mm),
         # 2026-10-17：新存档"无论如何都不工作"的根因是 5 道关卡全静默 ——
         # 现在有原因码 + 界面提示 + 日志

@@ -17,6 +17,9 @@ public final class ModCapabilities {
         // 小型油仓：六面都能接管道 / 泵 / 桶
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ModBlockEntities.OIL_TANK.get(),
                 (blockEntity, side) -> blockEntity);
+        // 基础电力发动机：只从"正面左边"那一面接 FE
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.ELECTRIC_ENGINE.get(),
+                (blockEntity, side) -> blockEntity.energyStorage(side));
         DeepSpaceDeployer.LOGGER.debug("[深空铸造体] 物品能力已注册");
     }
 

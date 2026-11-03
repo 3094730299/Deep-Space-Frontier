@@ -49,17 +49,6 @@ public class TerminalMenu extends AbstractContainerMenu {
         this.terminal = terminal;
         this.container = terminal;
 
-        // 6 个卡槽：2 行 × 3 列
-        for (int i = 0; i < SLOT_COUNT; i++) {
-            int col = i % 3;
-            int row = i / 3;
-            this.addSlot(new Slot(container, i, 26 + col * 22, 20 + row * 22) {
-                @Override
-                public boolean mayPlace(ItemStack stack) {
-                    return com.deepspacedeployer.economy.CardData.isCard(stack);
-                }
-            });
-        }
         // 玩家背包
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -138,17 +127,12 @@ public class TerminalMenu extends AbstractContainerMenu {
         }
         ItemStack stack = slot.getItem();
         ItemStack copy = stack.copy();
-        if (index < SLOT_COUNT) {
-            // 卡槽 → 背包
-            if (!this.moveItemStackTo(stack, SLOT_COUNT, this.slots.size(), true)) {
+        if (index < 27) {
+            if (!this.moveItemStackTo(stack, 27, this.slots.size(), false)) {
                 return ItemStack.EMPTY;
             }
-        } else {
-            // 背包 → 卡槽（只搬"卡"）
-            if (!com.deepspacedeployer.economy.CardData.isCard(stack)
-                    || !this.moveItemStackTo(stack, 0, SLOT_COUNT, false)) {
-                return ItemStack.EMPTY;
-            }
+        } else if (!this.moveItemStackTo(stack, 0, 27, false)) {
+            return ItemStack.EMPTY;
         }
         slot.setChanged();
         terminal.refreshCompany();

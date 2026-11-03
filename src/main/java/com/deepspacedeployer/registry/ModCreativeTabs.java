@@ -4,6 +4,7 @@ import com.deepspacedeployer.Company;
 import com.deepspacedeployer.DeepSpaceDeployer;
 import com.deepspacedeployer.Tier;
 import com.deepspacedeployer.blockentity.MachineKind;
+import com.deepspacedeployer.economy.CurrencyDenomination;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -20,11 +21,10 @@ public final class ModCreativeTabs {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAIN = TABS.register("main",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup." + DeepSpaceDeployer.MOD_ID + ".main"))
-                    .icon(() -> new ItemStack(ModItems.BANK_CARD.get()))
+                    .icon(() -> new ItemStack(ModItems.CURRENCY_BANK.get()))
                     .displayItems((parameters, output) -> {
                         // 卡：主卡 / 副卡（老板说"卡保留"）
                         // 卡：唯一一种（旧副卡只保留注册 id 做存档迁移，不在创造栏发放）
-                        output.accept(ModItems.BANK_CARD.get());
                         // 高腐蚀溶液桶 + 酸蚀沉积物（2026-10-24 新内容）
                         output.accept(ModItems.CORROSIVE_BUCKET.get());
                         output.accept(ModItems.ACID_SEDIMENT.get());
@@ -36,35 +36,36 @@ public final class ModCreativeTabs {
 
                         output.accept(ModItems.BLUEPRINT_VOUCHER.get());
                         output.accept(ModItems.TIER_UPGRADE_KIT.get());
-                        for (Company company : Company.VALUES) {
-                            output.accept(ModItems.licenseItem(company));
-                        }
-                        // 36 种实体货币：按公司、面额 1/5/10/20/50/100 排列
-                        for (var currency : ModItems.currencies()) {
-                            output.accept(currency.get());
+                        // 2026-11-02 老板定：只保留实验集团，其他公司暂时不做 ——
+                        // 创造栏只显示 DEFAULT 这一套（其余公司的注册还留着，防老存档/战利品表报错）
+                        Company active = Company.DEFAULT;
+                        output.accept(ModItems.licenseItem(active));
+                        // 实体货币：只摆 DEFAULT 那 6 种面额
+                        for (CurrencyDenomination denomination : CurrencyDenomination.VALUES) {
+                            output.accept(ModItems.currencyItem(active, denomination));
                         }
                         // 通用终端：纯装饰方块
                         output.accept(ModItems.UNIVERSAL_TERMINAL.get());
                         // 精构仪：装饰方块（老板 2026-10-19 新建模，暂时只当摆设）
                         output.accept(ModItems.PRECISION_FABRICATOR.get());
+                        // 基础电力发动机（2026-11-03）
+                        output.accept(ModItems.ELECTRIC_ENGINE.get());
                         // 深空货币银行：全局功能方块（无公司、无等级）
                         output.accept(ModItems.CURRENCY_BANK.get());
-                        // 功能方块：有归属的机器 6 家公司各一件；收购机 3 个等级；
-                        // 无归属的（寄售市场）就一件。老板要求"无法切换"。
+                        // 功能方块：有归属的机器只摆 DEFAULT 一套；收购机 3 个等级；
+                        // 无归属的（寄售市场）就一件。
                         for (MachineKind kind : MachineKind.values()) {
                             if (kind == MachineKind.BUYER) {
                                 for (Tier tier : Tier.VALUES) {
                                     output.accept(ModItems.machineStack(kind, tier));
                                 }
                             } else if (kind.isCompanyBound()) {
-                                for (Company company : Company.VALUES) {
-                                    ItemStack stack = ModItems.machineStack(kind, company);
-                                    if (!stack.isEmpty()) {
-                                        output.accept(stack);
-                                    }
+                                ItemStack stack = ModItems.machineStack(kind, Company.DEFAULT);
+                                if (!stack.isEmpty()) {
+                                    output.accept(stack);
                                 }
                             } else {
-                                ItemStack stack = ModItems.machineStack(kind, Company.VALUES[0]);
+                                ItemStack stack = ModItems.machineStack(kind, Company.DEFAULT);
                                 if (!stack.isEmpty()) {
                                     output.accept(stack);
                                 }

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "deepspacedeployer:block/electric_engine"
+    },
+    "facing=east": {
+      "model": "deepspacedeployer:block/electric_engine",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "deepspacedeployer:block/electric_engine",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "deepspacedeployer:block/electric_engine",
+      "y": 270
+    }
+  }
+}

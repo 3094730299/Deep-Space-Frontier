@@ -42,10 +42,14 @@ public final class Config {
             .comment("高级工厂组装秒数")
             .defineInRange("factory.assembly_seconds_high", 6, 1, 3600);
 
+    /**
+     * @deprecated 2026-11-02 起<b>代码不再检查</b>这一项：经济重构后余额挂在玩家账户上，
+     * 机器开箱即用，不需要插卡"激活"。保留字段只为不让老配置文件报"未知项"。
+     */
+    @Deprecated
     public static final ModConfigSpec.BooleanValue REQUIRE_CARD_FOR_MACHINES = BUILDER
-            .comment("机器是否必须插着银行卡才能「花钱」（买商品 / 组装 / 收购结算）。",
-                    "界面本身不再要求插卡（老板要求随时能打开界面）；关掉这项等于取消所有插卡限制。")
-            .define("factory.require_bank_card", true);
+            .comment("【已废弃】2026-11-02 起代码不再检查：机器不再需要插卡，开箱即用。")
+            .define("factory.require_bank_card", false);
 
     public static final ModConfigSpec.IntValue ASSEMBLY_FEE_PER_BLOCK = BUILDER
             .comment("组装费：蓝图里每个方块收多少票据（材料另算）")

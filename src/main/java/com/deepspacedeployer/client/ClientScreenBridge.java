@@ -10,10 +10,6 @@ import net.minecraft.world.InteractionHand;
  */
 public final class ClientScreenBridge {
 
-    public static void openCardBindScreen(InteractionHand hand) {
-        CardWalletClient.clear();
-        net.minecraft.client.Minecraft.getInstance().setScreen(new CardBindScreen(hand));
-    }
 
     private ClientScreenBridge() {
     }

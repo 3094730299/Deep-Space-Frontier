@@ -5,17 +5,14 @@ import com.deepspacedeployer.Config;
 import com.deepspacedeployer.DeepSpaceDeployer;
 import com.deepspacedeployer.Tier;
 import com.deepspacedeployer.block.MachineBlock;
-import com.deepspacedeployer.economy.CardData;
 import com.deepspacedeployer.economy.CompanyFunds;
 import com.deepspacedeployer.economy.PaymentService;
+import com.deepspacedeployer.economy.PlayerAccounts;
 import com.deepspacedeployer.economy.ReputationData;
-import com.deepspacedeployer.economy.WalletService;
 import com.deepspacedeployer.menu.MachineMenu;
-import com.deepspacedeployer.menu.TransferMenu;
 import com.deepspacedeployer.net.BlueprintThumbnailsPayload;
 import com.deepspacedeployer.net.MarketListPayload;
 import com.deepspacedeployer.net.ShopDataPayload;
-import com.deepspacedeployer.net.TransferSyncPayload;
 import com.deepspacedeployer.registry.ModBlockEntities;
 import com.deepspacedeployer.registry.ModItems;
 import com.deepspacedeployer.registry.ModMenus;
@@ -86,6 +83,7 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
         software.bernie.geckolib.animatable.GeoBlockEntity {
 
     public static final int SLOT_CARD = 0;
+    /** 2026-11-02：卡槽已删除，0 号格子永久空置；投料格从 1 开始 */
     public static final int SLOT_INPUT_START = 1;
     public static final int INPUT_SLOTS = 9;
     /**
@@ -104,6 +102,10 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
     private static final String NBT_ITEMS = "Items";
     private static final String NBT_COMPANY = "Company";
     private static final String NBT_BUYER_COMPANY = "BuyerCompany";
+    /** 收购投送机的主人（没有 = 无主） */
+    private static final String NBT_BUYER_OWNER = "BuyerOwner";
+    /** 收购投送机最后一个操作的人（无主机器收钱兜底） */
+    private static final String NBT_BUYER_USER = "BuyerUser";
     private static final String NBT_AUTO_SELL = "AutoSell";
     private static final String NBT_TIER = "Tier";
     private static final String NBT_BLUEPRINT = "Blueprint";
@@ -144,6 +146,16 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
 
     /** 收购投送机：界面里选择按哪家公司结算（不改变方块归属）。null = 还没从老存档迁移。 */
     private Company buyerCompany;
+
+    /**
+     * 收购投送机的主人（P3）。null = 无主。
+     *
+     * <p>无主：谁都能开、谁投的料钱进谁账户（用 {@link #buyerLastUser} 兜底）；
+     * 有主：只有主人能开、钱进主人账户、别人挖掉什么都不掉。</p>
+     */
+    private UUID buyerOwner;
+    /** 最后一个打开/操作过这台收购机的人（无主机器收钱兜底） */
+    private UUID buyerLastUser;
 
     /** 机器种类缓存（见 {@link #kind()}） */
     private MachineKind cachedKind = MachineKind.TERMINAL;
@@ -220,6 +232,15 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
             return;
         }
         MachineKind k = kind();
+        // 收购投送机（P3 起是"有主机器"）：有主的只有主人能开；无主时记下最后操作的人用来收钱
+        if (k == MachineKind.BUYER) {
+            if (buyerOwnedByOther(serverPlayer)) {
+                serverPlayer.displayClientMessage(Component.translatable(
+                        "msg.deepspacedeployer.buyer_owner_denied", buyerOwnerName()), true);
+                return;
+            }
+            noteBuyerUser(serverPlayer);
+        }
         serverPlayer.openMenu(new net.minecraft.world.SimpleMenuProvider(
                 (windowId, inventory, p) -> new com.deepspacedeployer.menu.MachineMenu(
                         com.deepspacedeployer.registry.ModMenus.get(k), windowId, inventory, this),
@@ -407,6 +428,11 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
     public void onLoad() {
         super.onLoad();
         this.cachedKind = computeKind();
+        // 2026-11-02：机器不再靠插卡点亮（updateLitState 现在恒为 true），
+        // 老存档里 LIT=false 的机器在加载时补一次，免得看起来"没开机"。
+        if (level != null && !level.isClientSide) {
+            updateLitState();
+        }
     }
 
     private MachineKind computeKind() {
@@ -426,15 +452,10 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
      */
     public Company company() {
         // 收购投送机不归公司：界面里选的结算公司存在方块实体里。
-        // 老存档没有 BuyerCompany 时，从旧方块状态的 company 属性迁移（新方块默认第一家）。
+        // 2026-11-02 起只保留实验集团，收购机固定按它结算（旧存档里选的别家不再生效）。
         if (kind() == MachineKind.BUYER) {
-            if (buyerCompany == null) {
-                BlockState state = getBlockState();
-                buyerCompany = state.hasProperty(MachineBlock.COMPANY)
-                        ? state.getValue(MachineBlock.COMPANY)
-                        : Company.VALUES[0];
-                companyIndex = buyerCompany.ordinal();
-            }
+            buyerCompany = Company.DEFAULT;
+            companyIndex = buyerCompany.ordinal();
             return buyerCompany;
         }
         if (!kind().isCompanyBound()) {
@@ -447,11 +468,116 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
         return Company.byIndex(companyIndex);
     }
 
-    /** 收购投送机：切换按哪家公司结算；不动方块状态，不算“公司归属”。 */
+    /** 收购投送机：切换按哪家公司结算；2026-11-02 起只保留实验集团，切换是空操作。 */
     public void setBuyerCompany(Company company) {
-        this.buyerCompany = company;
-        this.companyIndex = company.ordinal();
+        this.buyerCompany = Company.DEFAULT;
+        this.companyIndex = Company.DEFAULT.ordinal();
         afterChange();
+    }
+
+    // ================= 收购投送机：归属（P3） =================
+
+    /**
+     * 谁是这台收购机的主人（null = 无主）。
+     *
+     * <p>规则（老板 2026-11-02 定稿）：</p>
+     * <ul>
+     *   <li><b>无主</b>：谁都能开、谁投的料钱进谁账户（{@link #buyerLastUser} 兜底）；</li>
+     *   <li><b>有主</b>：只有主人能开，钱直接进主人账户；</li>
+     *   <li>别人挖有主机器 → <b>什么都不掉</b>（机器直接消失）。</li>
+     * </ul>
+     */
+    public UUID buyerOwner() {
+        return this.buyerOwner;
+    }
+
+    /** 无主机器收钱给谁：最后一个打开过它的人。 */
+    public UUID buyerIncomeTarget() {
+        return this.buyerOwner != null ? this.buyerOwner : this.buyerLastUser;
+    }
+
+    /** 有主，而且主人不是这个人。 */
+    public boolean buyerOwnedByOther(Player player) {
+        return this.buyerOwner != null && !this.buyerOwner.equals(player.getUUID());
+    }
+
+    /** 记下最后一个操作的人（只在无主时记）；打开界面时调。 */
+    public void noteBuyerUser(ServerPlayer player) {
+        if (kind() != MachineKind.BUYER || this.buyerOwner != null) {
+            return;
+        }
+        if (player.getUUID().equals(this.buyerLastUser)) {
+            return;
+        }
+        this.buyerLastUser = player.getUUID();
+        setChanged();
+    }
+
+    /** 绑定主人（只有无主时能绑）。 */
+    public boolean bindBuyerOwner(ServerPlayer player) {
+        if (kind() != MachineKind.BUYER || this.buyerOwner != null) {
+            return false;
+        }
+        this.buyerOwner = player.getUUID();
+        this.buyerLastUser = player.getUUID();
+        afterChange();
+        return true;
+    }
+
+    /** 解绑（只有主人能解）；解绑后钱暂时还是给刚解绑的人，避免马上卖成“无主”。 */
+    public boolean unbindBuyerOwner(ServerPlayer player) {
+        if (kind() != MachineKind.BUYER
+                || this.buyerOwner == null
+                || !this.buyerOwner.equals(player.getUUID())) {
+            return false;
+        }
+        this.buyerOwner = null;
+        this.buyerLastUser = player.getUUID();
+        afterChange();
+        return true;
+    }
+
+    /** 主人名字（提示/日志用）；查不到就给 UUID 前 8 位。 */
+    public String buyerOwnerName() {
+        if (this.buyerOwner == null) {
+            return "";
+        }
+        MinecraftServer server = server();
+        if (server != null) {
+            ServerPlayer online = server.getPlayerList().getPlayer(this.buyerOwner);
+            if (online != null) {
+                return online.getGameProfile().getName();
+            }
+            if (server.getProfileCache() != null) {
+                var profile = server.getProfileCache().get(this.buyerOwner);
+                if (profile.isPresent()) {
+                    return profile.get().getName();
+                }
+            }
+        }
+        return this.buyerOwner.toString().substring(0, 8);
+    }
+
+    /** 收购机收款账户的余额（界面显示用；无主且没人投过料 = 0）。 */
+    public long buyerAccountBalance() {
+        UUID target = buyerIncomeTarget();
+        if (target == null || !(level instanceof ServerLevel serverLevel)) {
+            return 0L;
+        }
+        return PlayerAccounts.get(serverLevel).get(target);
+    }
+
+    /**
+     * 收购机的钱进「主人账户」（P3 起不再写 CompanyFunds）。
+     *
+     * <p>无主时进最后一个操作者的账户 —— 老板定的兜底规则。</p>
+     */
+    private void creditBuyer(long earned) {
+        UUID target = buyerIncomeTarget();
+        if (target == null || !(level instanceof ServerLevel serverLevel) || earned <= 0L) {
+            return;
+        }
+        PlayerAccounts.get(serverLevel).add(target, earned);
     }
 
     public void setCompany(Company company) {
@@ -491,7 +617,9 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
     }
 
     public boolean isOnline() {
-        return !Config.REQUIRE_CARD_FOR_MACHINES.get() || !items.get(SLOT_CARD).isEmpty();
+        // 2026-11-02：功能方块<b>不再需要插卡激活</b>（经济重构：余额挂在玩家账户上）。
+        // 插卡只保留"钱包把手"的用途，跟机器能不能用无关。
+        return true;
     }
 
     /** blockedAbove() 的结果缓存（一路扫到世界顶部太贵，不能每 tick 都扫） */
@@ -585,6 +713,8 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
     public static final int IDLE_AUTOSELL_OFF = 3;
     public static final int IDLE_BLOCKED_ABOVE = 4;
     public static final int IDLE_NOTHING_TO_SELL = 5;
+    /** 收购机 P3：既没有主人、也没人打开过它 → 卖出去的钱不知道给谁 */
+    public static final int IDLE_NO_OWNER = 6;
 
     /** 给日志用的人话（下标 = 上面的码） */
     private static final String[] IDLE_REASON_NAMES = {
@@ -594,6 +724,7 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
             "自动收购已关闭",
             "头顶被整格方块挡住",
             "输入格里没有这家公司收的东西",
+            "没有主人、也没人投过料（先打开一次或绑定主人）",
     };
 
     /** 上一次记日志的原因（-1 = 还没记过） */
@@ -615,11 +746,9 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
         if (kind() != MachineKind.BUYER) {
             return IDLE_OK;
         }
-        if (!isOnline()) {
-            return IDLE_NO_CARD;
-        }
-        if (activeAccount() == null) {
-            return IDLE_CARD_UNBOUND;
+        // P3：收购机不再看卡，只看"卖出去的钱有没有人收"
+        if (buyerIncomeTarget() == null) {
+            return IDLE_NO_OWNER;
         }
         if (!autoSell) {
             return IDLE_AUTOSELL_OFF;
@@ -680,50 +809,8 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
         animAgeTicks = (nowNs - animOriginNs) / 50_000_000.0D;
     }
 
-    public ItemStack card() {
-        return items.get(SLOT_CARD);
-    }
-
-    /**
-     * 这台机器当前用的账户 = <b>卡指向的账户</b>（一张卡 = 一个账户）。
-     *
-     * <p>挂失后的废卡只作装饰：这里返回 null，机器会显示未插卡/无账户，
-     * 不能再消费，也不能再靠收购台给废卡打钱。</p>
-     */
-    public UUID activeAccount() {
-        ItemStack card = items.get(SLOT_CARD);
-        UUID account = CardData.ownerAccount(card);
-        if (account == null) {
-            return null;
-        }
-        MinecraftServer server = server();
-        if (server != null && WalletService.isVoided(server, card)) {
-            return null;
-        }
-        return account;
-    }
-
-    /** 当前插着的卡"指向的池子"（副卡=独立池，主卡=主池）；查卡内余额时用 */
-    public UUID activeCardPool() {
-        return CardData.accountId(items.get(SLOT_CARD));
-    }
-
-    public String activeAccountName() {
-        return CardData.accountName(items.get(SLOT_CARD));
-    }
-
     private MinecraftServer server() {
         return level == null ? null : level.getServer();
-    }
-
-    /** 当前账户在本公司的声望 */
-    public int activeReputation() {
-        UUID account = activeAccount();
-        MinecraftServer server = server();
-        if (account == null || server == null) {
-            return 0;
-        }
-        return ReputationData.get(server).reputation(account, company());
     }
 
     // ---------------- 公司账户（世界级存档，同一家公司全图通用） ----------------
@@ -740,10 +827,6 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
         return funds == null ? 0L : funds.balance(account, company());
     }
 
-    public long activeLocalBalance() {
-        return localBalance(activeAccount());
-    }
-
     private long addLocal(UUID account, long delta) {
         CompanyFunds funds = funds();
         if (funds == null || account == null) {
@@ -754,48 +837,10 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
 
     // ---------------- 插卡开机 ----------------
 
-    public void insertCard(ItemStack held, Player player) {
-        ItemStack previous = items.get(SLOT_CARD);
-        ItemStack stored = held.copyWithCount(1);
-        // 未绑定的新卡：先查 2 张上限，别让“插机器”绕过卡界面
-        if (player instanceof ServerPlayer sp && !CardData.hasAccount(stored) && !WalletService.canAdd(sp)) {
-            WalletService.limitMessage(sp);
-            return;
-        }
-        CardData.bindIfMissing(stored, player);
-        UUID account = CardData.accountId(stored);
-        if (account != null) {
-            if (player instanceof ServerPlayer serverPlayer) {
-                // 先登记/迁移：ensureRegistered 会挡住废卡，并把老卡便携余额迁进账户
-                WalletService.ensureRegistered(serverPlayer, stored);
-            } else {
-                CardData.migrateToAccount(stored, funds(), account);
-            }
-        }
-        items.set(SLOT_CARD, stored);
-        held.shrink(1);
-        if (!previous.isEmpty()) {
-            if (!player.getInventory().add(previous)) {
-                player.drop(previous, false);
-            }
-        }
-        afterChange();
-    }
-
     private void afterChange() {
         setChanged();
         updateLitState();
         syncToClient();
-    }
-
-    /**
-     * 「资金转化界面」动过钱之后调一次：让方块实体与界面数据保持一致。
-     *
-     * <p>那个界面里两张卡都不在机器卡槽里，所以公司账户的存/取动作完成后，
-     * 服务端只需要通知方块实体刷新一次（钱包在世界存档里，本来就不会丢）。</p>
-     */
-    public void afterTransfer() {
-        afterChange();
     }
 
     private void updateLitState() {
@@ -806,7 +851,8 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
         if (!state.hasProperty(MachineBlock.LIT)) {
             return;
         }
-        boolean lit = !items.get(SLOT_CARD).isEmpty();
+        // 2026-11-02：机器不再靠插卡"点亮"，统一常亮（卡只当钱包把手用）
+        boolean lit = true;
         if (state.getValue(MachineBlock.LIT) != lit) {
             level.setBlock(worldPosition, state.setValue(MachineBlock.LIT, lit), Block.UPDATE_ALL);
         }
@@ -979,7 +1025,8 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
      * 64 物品/tick；全服 2000/tick 的硬上限也保留。</p>
      */
     private boolean processBuyerBatch() {
-        if (!isOnline() || activeAccount() == null) {
+        // P3：收购机只要"有人收钱"就能工作（不再要求插卡 / 卡账户）
+        if (buyerIncomeTarget() == null) {
             return false;
         }
         // ★ 头顶被方块挡住 → 不工作（老板要求；界面里会提示"上方被阻挡无法工作"）
@@ -1065,7 +1112,7 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
      */
     @Deprecated
     private boolean processBuyer() {
-        if (!isOnline() || activeAccount() == null || !autoSell) {
+        if (buyerIncomeTarget() == null || !autoSell) {
             return false;
         }
         return processBuyerBatch();
@@ -1073,7 +1120,7 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
 
     /** 卖一批（一个格子的东西）：自动模式每周期调一次，点击模式由按钮触发 */
     private boolean sellOneBatch() {
-        if (!isOnline() || activeAccount() == null) {
+        if (buyerIncomeTarget() == null) {
             return false;
         }
         int budget = buyerBudget();
@@ -1096,7 +1143,8 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
                     (double) entry.price() / Math.max(1, entry.count())));
             long earned = (long) perItem * count;
             buyerRecordSold(count);
-            addLocal(activeAccount(), earned);
+            // P3：钱进玩家账户（有主 → 主人；无主 → 最后操作者），不再进公司账户
+            creditBuyer(earned);
             stack.shrink(count);
             items.set(slot, stack.isEmpty() ? ItemStack.EMPTY : stack);
             afterChange();
@@ -1114,23 +1162,8 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
      * <p>校验顺序：等级 → 声望 → 余额（先方块内、再卡上）。花钱的是"当前账户"。</p>
      */
     private boolean buyOffer(ServerPlayer player, ItemStack card, int index) {
-        // 机器卡槽里那张卡是"付款账户"：插着卡才能买（不插卡也能打开界面看价目表）
-        if (card.isEmpty()) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.need_card"), true);
-            return false;
-        }
-        // 卡没绑定就顺手绑到操作者（原来这段在 handleButton 的公共路径上，
-        // 现在只有"真要花钱"的动作才需要账户）
-        if (!CardData.hasAccount(card) && !WalletService.canAdd(player)) {
-            WalletService.limitMessage(player);
-            return false;
-        }
-        CardData.bindIfMissing(card, player);
-        afterChange();
-        if (activeAccount() == null) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.no_account"), false);
-            return false;
-        }
+        // 2026-11-02：不再需要插卡 —— 钱直接从操作玩家的账户扣
+        UUID account = player.getUUID();
         ensureShopCycle();
         List<TradeEntry> offers = currentBuyOffers();
         if (index < 0 || index >= offers.size()) {
@@ -1151,20 +1184,19 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
                     entry.tier().displayName(), tier().displayName()), true);
             return false;
         }
-        UUID account = activeAccount();
         MinecraftServer server = player.server;
-        int reputation = account == null ? 0 : ReputationData.get(server).reputation(account, company());
+        int reputation = ReputationData.get(server).reputation(account, company());
         if (reputation < entry.reputation()) {
             player.displayClientMessage(Component.translatable("msg.deepspacedeployer.reputation_locked",
                     entry.reputation(), reputation), true);
             return false;
         }
-        if (!PaymentService.canPay(player, account, company(), entry.price())) {
-            WalletService.companyInsufficientMessage(player);
+        if (!PaymentService.canPay(player, entry.price())) {
+            insufficientFunds(player);
             return false;
         }
-        if (!tryPay(player, entry.price(), company())) {
-            WalletService.companyInsufficientMessage(player);
+        if (!tryPay(player, entry.price())) {
+            insufficientFunds(player);
             return false;
         }
         if (account != null) {
@@ -1179,8 +1211,16 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
         broadcastShopData();
         Component name = result.getHoverName();
         player.displayClientMessage(Component.translatable("msg.deepspacedeployer.bought",
-                name, entry.price(), activeAccountName()), false);
+                name, entry.price(), player.getGameProfile().getName()), false);
         return true;
+    }
+
+    /** 某个玩家在本公司（这台方块所属公司）的声望 */
+    private int reputationOf(Player viewer) {
+        if (viewer == null || !(level instanceof ServerLevel serverLevel)) {
+            return 0;
+        }
+        return ReputationData.get(serverLevel.getServer()).reputation(viewer.getUUID(), company());
     }
 
     /**
@@ -1191,12 +1231,17 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
      *
      * @return 是否扣款成功
      */
-    public boolean tryPay(ServerPlayer player, long amount, Company payCompany) {
+    /** 钱不够时的一句统一提示（卡删掉后不再有“公司账户”概念） */
+    private static void insufficientFunds(ServerPlayer player) {
+        player.displayClientMessage(Component.translatable(
+                "msg.deepspacedeployer.bank_insufficient_balance"), true);
+    }
+
+    public boolean tryPay(ServerPlayer player, long amount) {
         if (amount <= 0L) {
             return true;
         }
-        UUID account = activeAccount();
-        if (PaymentService.pay(player, account, payCompany, amount) == null) {
+        if (PaymentService.pay(player, amount) == null) {
             return false;
         }
         afterChange();
@@ -1231,7 +1276,7 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
             }
             return;
         }
-        if (!isOnline() || activeAccount() == null) {
+        if (!isOnline()) {
             return;
         }
         boolean changed = false;
@@ -1382,23 +1427,8 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
             return false;
         }
         ModulePresetLibrary.Preset preset = presets.get(index);
-        if (card.isEmpty()) {
-            player.displayClientMessage(Component.translatable(
-                    "msg.deepspacedeployer.need_card"), true);
-            return false;
-        }
-        if (!CardData.hasAccount(card) && !WalletService.canAdd(player)) {
-            WalletService.limitMessage(player);
-            return false;
-        }
-        CardData.bindIfMissing(card, player);
-        afterChange();
-        UUID account = activeAccount();
-        if (account == null) {
-            player.displayClientMessage(Component.translatable(
-                    "msg.deepspacedeployer.no_account"), false);
-            return false;
-        }
+        // 2026-11-02：不再需要插卡；钱从玩家账户扣
+        UUID account = player.getUUID();
         CompanyFunds funds = CompanyFunds.get(player.server);
         long balance = funds.balance(account, company());
         if (balance < preset.price()) {
@@ -1463,23 +1493,7 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
         }
         // 创造板条箱模式：材料无限、不收组装费、立刻放置（老板要求）
         boolean creative = creativeMode(true);
-        // 正常模式：组装费从"卡槽里那张卡"的主账户在 payCompany 名下的余额扣，没插卡就没法收费
-        if (!creative && card.isEmpty()) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.need_card"), true);
-            return false;
-        }
-        if (!creative) {
-            if (!CardData.hasAccount(card) && !WalletService.canAdd(player)) {
-                WalletService.limitMessage(player);
-                return false;
-            }
-            CardData.bindIfMissing(card, player);
-            afterChange();
-            if (activeAccount() == null) {
-                player.displayClientMessage(Component.translatable("msg.deepspacedeployer.no_account"), false);
-                return false;
-            }
-        }
+        // 2026-11-02：不再需要插卡 —— 组装费从操作玩家的账户扣（现金优先）
         BlueprintInfo info = PhysicsBlueprintLibrary.get(selectedBlueprint);
         if (info == null) {
             player.displayClientMessage(Component.translatable("msg.deepspacedeployer.blueprint_missing"), true);
@@ -1527,11 +1541,13 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
             player.displayClientMessage(Component.translatable("msg.deepspacedeployer.area_blocked"), true);
             return false;
         }
-        // 3) 收组装费（创造板条箱模式免费）；核心无归属，从玩家选的 payCompany 扣
+        // 3) 收组装费（创造板条箱模式免费）；P4-1 起从玩家账户扣（现金优先）
         long fee = creative ? 0L : (long) Config.ASSEMBLY_FEE_PER_BLOCK.get() * info.totalBlocks();
-        if (fee > 0L && !tryPay(player, fee, payCompany)) {
+        if (fee > 0L && !tryPay(player, fee)) {
+            long balance = level instanceof ServerLevel serverLevel
+                    ? PlayerAccounts.get(serverLevel).get(player.getUUID()) : 0L;
             player.displayClientMessage(Component.translatable("msg.deepspacedeployer.cannot_pay", fee,
-                    activeAccountName(), companyBalance(activeAccount(), payCompany)), true);
+                    player.getGameProfile().getName(), balance), true);
             return false;
         }
         // 4) 扣材料 → 预留（创造板条箱模式不扣：材料无限）
@@ -1785,10 +1801,28 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
     // ---------------- GUI 数据槽 ----------------
 
     public ContainerData createDataAccess() {
+        return createDataAccess(null);
+    }
+
+    /**
+     * @param viewer 谁在看这个界面（收购机的归属状态要按"看的人是不是主人"算）；
+     *               不传就当"不是主人"
+     */
+    public ContainerData createDataAccess(Player viewer) {
         return new ContainerData() {
             @Override
             public int get(int index) {
-                long local = activeLocalBalance();
+                boolean buyer = kind() == MachineKind.BUYER;
+                // P4-1：钱只有一个来源 —— 玩家账户。界面显示"看界面的人"的余额，
+                // 和 PaymentService 实际扣款的口径保持一致（以前按卡账户显示，借别人的卡会看错）。
+                long local;
+                if (buyer) {
+                    local = buyerAccountBalance();
+                } else if (viewer != null && level instanceof ServerLevel serverLevel) {
+                    local = PlayerAccounts.get(serverLevel).get(viewer.getUUID());
+                } else {
+                    local = 0L;
+                }
                 return switch (index) {
                     case MachineMenu.DATA_POS_X -> worldPosition.getX();
                     case MachineMenu.DATA_POS_Y -> worldPosition.getY();
@@ -1797,15 +1831,18 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
                     case MachineMenu.DATA_ONLINE -> isOnline() ? 1 : 0;
                     case MachineMenu.DATA_LOCAL_LOW -> (int) (local & 0xFFFFFFFFL);
                     case MachineMenu.DATA_LOCAL_HIGH -> (int) (local >>> 32);
-                    case MachineMenu.DATA_HAS_ACCOUNT -> activeAccount() != null ? 1 : 0;
+                    case MachineMenu.DATA_HAS_ACCOUNT -> buyer
+                            ? (buyerIncomeTarget() != null ? 1 : 0)
+                            : 1;   // 2026-11-02：机器不需要卡，任何玩家都有账户
                     case MachineMenu.DATA_TIER -> tierIndex;
-                    case MachineMenu.DATA_REPUTATION -> activeReputation();
+                    case MachineMenu.DATA_REPUTATION -> buyer ? 0 : reputationOf(viewer);
                     case MachineMenu.DATA_SYNCED -> 1;
                     case MachineMenu.DATA_TARGET_SET -> hasTargetOverride ? 1 : 0;
                     case MachineMenu.DATA_AUTO_SELL -> autoSell ? 1 : 0;
                     case MachineMenu.DATA_CREATIVE -> creativeMode(true) ? 1 : 0;
                     case MachineMenu.DATA_BLOCKED_ABOVE -> blockedAbove() ? 1 : 0;
                     case MachineMenu.DATA_IDLE_REASON -> buyerIdleReason();
+                    case MachineMenu.DATA_OWNER_STATE -> buyer ? ownerState(viewer) : 0;
                     default -> 0;
                 };
             }
@@ -1822,22 +1859,24 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
         };
     }
 
+    /** 界面上的「主人」状态：0 未绑定 / 1 是我 / 2 是别人 */
+    private int ownerState(Player viewer) {
+        if (this.buyerOwner == null) {
+            return 0;
+        }
+        return viewer != null && this.buyerOwner.equals(viewer.getUUID()) ? 1 : 2;
+    }
+
     // ---------------- 玩家点按钮 ----------------
 
     public boolean handleButton(Player player, int id) {
         if (!(player instanceof ServerPlayer serverPlayer)) {
             return false;
         }
-        // 「资金转化」：把界面换成资金转化界面（机器卡槽里那张卡跟着搬过去，返回时搬回来）
-        // ⚠️ 必须排在"纯客户端动作"判断之前：ACTION_OPEN_TRANSFER(202) > ACTION_UI_BASE(150)，
-        //    写在后面会被当成客户端动作直接吞掉（曾经真的踩过一次）。
-        if (id == MachineMenu.ACTION_OPEN_TRANSFER) {
-            return openTransfer(serverPlayer);
-        }
         // ⚠️ 「列表下标」类动作必须全部排在"纯客户端动作"判断<b>之前</b>：
         //    蓝图下标区间是 1000+、购买是 100+，两者都 ≥ ACTION_UI_BASE(150)，
         //    写在后面会被当成客户端动作吞掉（这个坑踩过两次：先是资金转化按钮，后是选蓝图）。
-        ItemStack card = items.get(SLOT_CARD);
+        ItemStack card = ItemStack.EMPTY; // 卡已删，参数保留
         // 选蓝图：id = 1000 + 蓝图下标（蓝图份数不限，所以单独一个区间）
         if (kind() == MachineKind.CORE
                 && id >= MachineMenu.ACTION_BLUEPRINT_BASE && id < MachineMenu.ACTION_BLUEPRINT_BASE + 256) {
@@ -1896,8 +1935,33 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
                         yield true;
                     }
                     case 4 -> {
-                        player.displayClientMessage(Component.translatable("msg.deepspacedeployer.buyer_report",
-                                activeAccountName(), activeLocalBalance()), false);
+                        // 报账：主人 + 收款账户余额（P3 起钱在玩家账户里，不在方块里）
+                        player.displayClientMessage(Component.translatable(
+                                "msg.deepspacedeployer.buyer_report_owner",
+                                buyerOwner != null ? buyerOwnerName() : "无主",
+                                buyerAccountBalance()), false);
+                        yield true;
+                    }
+                    case 5 -> {
+                        // 绑定：把无主机器绑给当前操作的人
+                        if (bindBuyerOwner(serverPlayer)) {
+                            player.displayClientMessage(Component.translatable(
+                                    "msg.deepspacedeployer.buyer_owner_bound"), false);
+                        } else {
+                            player.displayClientMessage(Component.translatable(
+                                    "msg.deepspacedeployer.buyer_owner_taken", buyerOwnerName()), true);
+                        }
+                        yield true;
+                    }
+                    case 6 -> {
+                        // 解绑：只有主人能解
+                        if (unbindBuyerOwner(serverPlayer)) {
+                            player.displayClientMessage(Component.translatable(
+                                    "msg.deepspacedeployer.buyer_owner_unbound"), false);
+                        } else {
+                            player.displayClientMessage(Component.translatable(
+                                    "msg.deepspacedeployer.buyer_owner_not_yours"), true);
+                        }
                         yield true;
                     }
                     default -> false;
@@ -1916,102 +1980,6 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
     }
 
     // ---------------- 资金转化界面（两张卡的界面） ----------------
-
-    /**
-     * 打开资金转化界面：<b>把机器卡槽里的卡搬进那个界面的第一个展示槽</b>。
-     *
-     * <p>为什么要把卡搬走：机器卡槽只有一个，而那个界面要两张卡（来源 / 目标）。
-     * 这一步在服务端做完，界面关掉时服务端会把卡还给玩家 ——
-     * 不会出现"卡在机器里、界面也拿着一份"的复制问题。</p>
-     */
-    public boolean openTransfer(ServerPlayer player) {
-        if (!(player.containerMenu instanceof MachineMenu)) {
-            return false;
-        }
-        final ItemStack[] handoff = new ItemStack[TransferMenu.CARD_SLOTS];
-        for (int i = 0; i < TransferMenu.CARD_SLOTS; i++) {
-            handoff[i] = ItemStack.EMPTY;
-        }
-        ItemStack inSlot = items.get(SLOT_CARD);
-        if (!inSlot.isEmpty()) {
-            // 机器卡槽 → 界面卡槽 1（卡由菜单保管，关界面 / 返回商店时再还回去）
-            //
-            // ⚠️ 这里千万不要再调 player.getInventory().add(...)：
-            //    Inventory#add 会把传进去的那个栈本身改成"没塞下的剩余量"（addResource 的约定），
-            //    塞下了 → 那个栈变成空栈 → 后面 copyWithCount 得到空栈（卡槽看着是空的）；
-            //    塞不下 → 掉一张 + 卡槽里再放一张 = 复制。
-            handoff[0] = inSlot.copyWithCount(1);
-            items.set(SLOT_CARD, ItemStack.EMPTY);
-            afterChange();
-        }
-        player.closeContainer();
-        java.util.OptionalInt opened = player.openMenu(new SimpleMenuProvider(
-                (windowId, inventory, p) -> {
-                    TransferMenu menu = new TransferMenu(windowId, inventory, this);
-                    for (int i = 0; i < TransferMenu.CARD_SLOTS; i++) {
-                        menu.putCard(i, handoff[i]);
-                    }
-                    return menu;
-                },
-                Component.translatable("gui.deepspacedeployer.transfer_title")));
-        if (opened.isEmpty()) {
-            // 兜底：菜单没开成（正常情况下不会发生），卡还在手里那份 handoff 里，
-            // 必须还回去 —— 机器卡槽这时候已经空了。
-            for (ItemStack stack : handoff) {
-                if (!stack.isEmpty() && !player.getInventory().add(stack.copyWithCount(1))) {
-                    player.drop(stack.copyWithCount(1), false);
-                }
-            }
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.transfer_open_failed"), true);
-            return false;
-        }
-        return true;
-    }
-
-    /**
-     * 「返回商店」：把界面里的卡收回来（第一张卡插回机器，其余的留在玩家背包），再打开机器界面。
-     */
-    public boolean backToMachine(ServerPlayer player) {
-        if (!(player.containerMenu instanceof TransferMenu menu)) {
-            return false;
-        }
-        // 机器可能已经被别人拆了（这个方块实体已经不在世界里）：
-        // 那就别再把卡插回"不存在的机器"，直接还给玩家。
-        boolean machinePresent = level != null
-                && level.getBlockEntity(worldPosition) == this
-                && !isRemoved();
-        for (int i = 0; i < TransferMenu.CARD_SLOTS; i++) {
-            ItemStack stack = menu.takeCard(i);
-            if (stack.isEmpty()) {
-                continue;
-            }
-            ItemStack one = stack.copyWithCount(1);
-            if (i == 0 && machinePresent && items.get(SLOT_CARD).isEmpty()) {
-                // 第一张卡仍然插回机器（相当于"没离开过"）
-                //
-                // 注意：这里的 one 不会被 Inventory#add 改（走的是 items.set），
-                // 下面那两条分支里的 add 会改 one，所以都在 add 之后不再使用 one。
-                items.set(SLOT_CARD, one);
-            } else if (!player.getInventory().add(one)) {
-                player.drop(one, false);
-            }
-        }
-        if (machinePresent) {
-            afterChange();
-        }
-        player.closeContainer();
-        player.openMenu(new SimpleMenuProvider(
-                (windowId, inventory, p) -> new MachineMenu(ModMenus.get(kind()), windowId, inventory, this),
-                Component.translatable("block.deepspacedeployer." + kind().id())));
-        // 菜单包之后补三包：插回去的卡、价目表、蓝图列表（和 MachineBlock#openMenu 保持一致）
-        PacketDistributor.sendToPlayer(player, new TransferSyncPayload(
-                List.of(items.get(SLOT_CARD).copyWithCount(1), ItemStack.EMPTY)));
-        sendShopData(player);
-        if (kind() == MachineKind.CORE) {
-            syncToClient();
-        }
-        return true;
-    }
 
     // ---------------- 工厂最近一次组装的结构 ----------------
     // 焊接台已经删除；这份记录本身还留着（存档里有），暂时没有别的读取者。
@@ -2073,89 +2041,6 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
         afterChange();
     }
 
-    /**
-     * 卡 → 卡转账（老板要求的"副卡"就靠这个充值）。
-     *
-     * <p>源卡扣的是<b>它自己的</b>余额池（副卡=副卡那笔独立钱，主卡=卡上的便携余额），
-     * 目标卡加的是<b>它自己的</b>池子；两张卡所属的公司由 {@code company} 决定。
-     * 副卡的钱不能取现、不能直接花，只能这样进来、再这样出去。</p>
-     */
-    public boolean transferBetweenCards(ServerPlayer player, ItemStack from, ItemStack to, long amount) {
-        if (from == null || from.isEmpty() || to == null || to.isEmpty()) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.transfer_need_two_cards"), true);
-            return false;
-        }
-        if (!CardData.hasAccount(from) || !CardData.hasAccount(to)) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.deposit_need_account"), true);
-            return false;
-        }
-        if (from == to || ItemStack.isSameItemSameComponents(from, to)) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.transfer_same_entity"), true);
-            return false;
-        }
-        Company company = company();
-        long onCard = CardData.getBalance(from, company);
-        long actual = Math.min(onCard, Math.max(1L, amount));
-        if (actual <= 0L) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.transfer_source_empty",
-                    company.displayName()), true);
-            return false;
-        }
-        CardData.addBalance(from, company, -actual);
-        long now = CardData.addBalance(to, company, actual);
-        afterChange();
-        player.displayClientMessage(Component.translatable("msg.deepspacedeployer.transferred",
-                actual, company.displayName(), CardData.accountName(to), now), false);
-        return true;
-    }
-
-    /**
-     * 转账给另一个玩家：把本公司的余额给他（玩家之间交易的基础手段）。
-     *
-     * <p>票据物品已经删除，钱只有"账户数字"一套，所以给钱就靠这个：
-     * 从<b>这张卡卡主</b>在这家公司的账户扣，加到对方的同名账户上（跨公司由对方自己去兑换）。
-     * 目标玩家必须在这台服务器上待过（离线也行，用 usercache 查得到名字就能转）。</p>
-     */
-    public boolean transferTo(ServerPlayer player, ItemStack card, String targetName, long amount) {
-        if (card == null || card.isEmpty()) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.need_card_in_slot"), true);
-            return false;
-        }
-        // 给玩家的钱从"卡主的主账户"出（副卡也一样）
-        UUID account = CardData.ownerAccount(card);
-        Company company = company();
-        if (account == null) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.deposit_need_account"), true);
-            return false;
-        }
-        if (targetName == null || targetName.isBlank()) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.transfer_need_name"), true);
-            return false;
-        }
-        long local = localBalance(account);
-        long actual = Math.min(local, Math.max(1L, amount));
-        if (actual <= 0) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.nothing_to_move", local), true);
-            return false;
-        }
-        UUID target = findPlayerId(player, targetName.trim());
-        if (target == null) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.transfer_no_player",
-                    targetName.trim()), true);
-            return false;
-        }
-        if (target.equals(account)) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.transfer_to_self"), true);
-            return false;
-        }
-        addLocal(account, -actual);
-        long now = addLocal(target, actual);
-        afterChange();
-        player.displayClientMessage(Component.translatable("msg.deepspacedeployer.transferred_money",
-                actual, company.displayName(), targetName.trim(), now), false);
-        return true;
-    }
-
     /** 按玩家名/UUID 找玩家 id：先查在线玩家，再查服务器 usercache（离线玩家也能转） */
     private UUID findPlayerId(ServerPlayer player, String name) {
         // 1) 在线玩家（按名字，忽略大小写）
@@ -2184,101 +2069,6 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
         }
     }
 
-    /**
-     * 公司账户 → 这张卡自己的余额池。
-     *
-     * <p>"公司账户"用的是<b>卡主的主账户</b>（副卡插着也一样），
-     * 加到的却是<b>这张卡自己的池子</b> —— 所以对副卡来说这就是"从主账户拨钱到副卡"。</p>
-     */
-    public boolean moveAccountToCard(ServerPlayer player, ItemStack card, long amount) {
-        if (card == null || card.isEmpty()) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.need_card_in_slot"), true);
-            return false;
-        }
-        UUID account = CardData.ownerAccount(card);
-        Company company = company();
-        if (account == null) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.deposit_need_account"), true);
-            return false;
-        }
-        long local = localBalance(account);
-        long actual = Math.min(local, Math.max(1L, amount));
-        if (actual <= 0) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.nothing_to_move",
-                    local), true);
-            return false;
-        }
-        addLocal(account, -actual);
-        CardData.addBalance(card, company, actual);
-        afterChange();
-        player.displayClientMessage(Component.translatable("msg.deepspacedeployer.moved_to_card",
-                actual, company.displayName(), CardData.getBalance(card, company)), false);
-        return true;
-    }
-
-    /**
-     * 这张卡自己的余额池 → 公司账户（主账户）。
-     *
-     * <p>副卡的钱就是这样"划回主账户"的 —— 副卡不能直接花、也不能取现。</p>
-     */
-    public boolean moveCardToAccount(ServerPlayer player, ItemStack card, long amount) {
-        if (card == null || card.isEmpty()) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.need_card_in_slot"), true);
-            return false;
-        }
-        UUID account = CardData.ownerAccount(card);
-        Company company = company();
-        if (account == null) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.deposit_need_account"), true);
-            return false;
-        }
-        long onCard = CardData.getBalance(card, company);
-        long actual = Math.min(onCard, Math.max(1L, amount));
-        if (actual <= 0) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.nothing_to_move", onCard), true);
-            return false;
-        }
-        CardData.addBalance(card, company, -actual);
-        long now = addLocal(account, actual);
-        afterChange();
-        player.displayClientMessage(Component.translatable("msg.deepspacedeployer.moved_from_card",
-                actual, company.displayName(), now), false);
-        return true;
-    }
-
-    /**
-     * 兑换（可以指定目标公司）：把卡上其它公司的便携余额全部换过去，扣手续费。
-     *
-     * <p>「资金转化界面」有两张卡，目标卡要换成本公司，所以这里把"目标公司"做成参数。</p>
-     */
-    public boolean exchangeOn(ServerPlayer player, ItemStack card, Company target) {
-        if (card == null || card.isEmpty()) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.need_card_in_slot"), true);
-            return false;
-        }
-        long[] balances = CardData.getBalances(card);
-        long moved = 0L;
-        for (Company other : Company.VALUES) {
-            if (other != target) {
-                moved += balances[other.ordinal()];
-                balances[other.ordinal()] = 0L;
-            }
-        }
-        if (moved <= 0L) {
-            player.displayClientMessage(Component.translatable("msg.deepspacedeployer.nothing_to_exchange"), true);
-            return false;
-        }
-        int feePercent = Config.CROSS_COMPANY_EXCHANGE_FEE.get();
-        long fee = moved * feePercent / 100L;
-        long gained = moved - fee;
-        balances[target.ordinal()] = balances[target.ordinal()] + gained;
-        CardData.setBalances(card, balances);
-        afterChange();
-        player.displayClientMessage(Component.translatable("msg.deepspacedeployer.exchanged",
-                moved, gained, fee, target.displayName()), false);
-        return true;
-    }
-
     // ---------------- 存档 / 同步 ----------------
 
     @Override
@@ -2299,6 +2089,12 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
         tag.putInt(NBT_COMPANY, companyIndex);
         if (kind() == MachineKind.BUYER) {
             tag.putString(NBT_BUYER_COMPANY, company().id());
+            if (buyerOwner != null) {
+                tag.putUUID(NBT_BUYER_OWNER, buyerOwner);
+            }
+            if (buyerLastUser != null) {
+                tag.putUUID(NBT_BUYER_USER, buyerLastUser);
+            }
         }
         tag.put("ShopStock", writeShopStock());
         tag.putInt("ShopCycleMaxStock", cycleMaxStock);
@@ -2431,6 +2227,8 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
         buyerCompany = tag.contains(NBT_BUYER_COMPANY)
                 ? Company.byId(tag.getString(NBT_BUYER_COMPANY))
                 : null;
+        buyerOwner = tag.hasUUID(NBT_BUYER_OWNER) ? tag.getUUID(NBT_BUYER_OWNER) : null;
+        buyerLastUser = tag.hasUUID(NBT_BUYER_USER) ? tag.getUUID(NBT_BUYER_USER) : null;
         readShopStock(tag.getCompound("ShopStock"));
         cycleMaxStock = Math.max(1, tag.getInt("ShopCycleMaxStock"));
         cycleRestockAt = tag.getLong("ShopCycleRestockAt");
@@ -2576,29 +2374,10 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
         return false;
     }
 
-    /**
-     * 卡槽里的卡能不能被拿走（老板要求：只有卡主本人，创造模式随便拿）。
-     *
-     * <p>别人借卡来用没问题 —— 花钱和收款都走卡主账户；但卡本身不能被"顺手拿走",
-     * 否则"借"就等于"给"了。创造模式留个口子，方便调试和管理员回收。</p>
-     *
-     * @param taker 想拿卡的人（可能是任何打开这台机器界面的玩家）
-     */
-    public boolean canPickUpCard(Player taker) {
-        ItemStack stored = items.get(SLOT_CARD);
-        if (stored.isEmpty() || taker == null) {
-            return true;
-        }
-        if (taker.isCreative()) {
-            return true;
-        }
-        return CardData.isBoundTo(stored, taker);
-    }
-
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
         if (slot == SLOT_CARD) {
-            return ModItems.isBankCard(stack);
+            return false;
         }
         if (slot == SLOT_CLIPBOARD) {
             // 只收机械动力的剪贴板（没有 Create 时这个格子永远空着）

@@ -25,41 +25,34 @@ public final class ModPayloads {
      * 17 → 18 银行新增实体币存入/取出动作（36 种实体货币）；
      * 18 → 19 商店数据包带每件商品库存；
      * 19 → 20 模块打印机预设列表包；
-     * 20 → 21 商店规则包。</p>
+     * 20 → 21 商店规则包；
+     * 21 → 22 银行改成账户制：银行操作包只剩动作/金额/目标，银行状态包只剩余额 + 现金槽，
+     *       删掉挂失用的玩家卡列表包（{@code CardListPayload}）；
+     * 23 收购投送机改成有主机器：菜单数据槽 16 → 17（新增归属状态），
+     *       收购机不再走银行卡（卡槽停用），卖出的钱进玩家账户。</p>
      */
-    public static final String VERSION = "21";
+    public static final String VERSION = "24";
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(VERSION);
         // 客户端 → 服务端
-        registrar.playToServer(BindCardPayload.TYPE, BindCardPayload.STREAM_CODEC, BindCardPayload::handle);
         registrar.playToServer(CurrencyBankPayload.TYPE, CurrencyBankPayload.STREAM_CODEC, CurrencyBankPayload::handle);
         registrar.playToServer(ShopEditPayload.TYPE, ShopEditPayload.STREAM_CODEC, ShopEditPayload::handle);
         registrar.playToServer(SetAssemblyTargetPayload.TYPE, SetAssemblyTargetPayload.STREAM_CODEC,
                 SetAssemblyTargetPayload::handle);
-        registrar.playToServer(TransferPayload.TYPE, TransferPayload.STREAM_CODEC,
-                TransferPayload::handle);
         registrar.playToServer(MarketPayload.TYPE, MarketPayload.STREAM_CODEC, MarketPayload::handle);
         // 客户端回报「投送动画播完了」→ 服务端才收下一轮（收一次 = 播一次）
         registrar.playToServer(BuyerAnimDonePayload.TYPE, BuyerAnimDonePayload.STREAM_CODEC,
                 BuyerAnimDonePayload::handle);
         // 服务端 → 客户端
         registrar.playToClient(ShopDataPayload.TYPE, ShopDataPayload.STREAM_CODEC, ShopDataPayload::handle);
-        registrar.playToClient(TransferSyncPayload.TYPE, TransferSyncPayload.STREAM_CODEC,
-                TransferSyncPayload::handle);
         registrar.playToClient(BlueprintThumbnailsPayload.TYPE, BlueprintThumbnailsPayload.STREAM_CODEC,
                 BlueprintThumbnailsPayload::handle);
         registrar.playToClient(MarketListPayload.TYPE, MarketListPayload.STREAM_CODEC,
                 MarketListPayload::handle);
         registrar.playToClient(BuyerSoldPayload.TYPE, BuyerSoldPayload.STREAM_CODEC,
                 BuyerSoldPayload::handle);
-        // 银行卡界面的 7 个账户数据
-        registrar.playToClient(CardWalletPayload.TYPE, CardWalletPayload.STREAM_CODEC,
-                CardWalletPayload::handle);
-        // 银行挂失选卡用的玩家卡列表
-        registrar.playToClient(CardListPayload.TYPE, CardListPayload.STREAM_CODEC,
-                CardListPayload::handle);
-        // 银行两个共享卡槽 + 自己卡的账户数据
+        // 银行：余额 + 现金槽（P2 账户制）
         registrar.playToClient(BankStatePayload.TYPE, BankStatePayload.STREAM_CODEC,
                 BankStatePayload::handle);
         // 模块打印机预设列表

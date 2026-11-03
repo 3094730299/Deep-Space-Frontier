@@ -103,15 +103,6 @@ public class DeepSpaceDeployer {
         if (server.getTickCount() % 200 != 0) {
             return;
         }
-        try {
-            long day = com.deepspacedeployer.economy.CardRegistry.gameDay(server);
-            int voided = com.deepspacedeployer.economy.CardRegistry.get(server).sweepExpired(server, day);
-            if (voided > 0) {
-                LOGGER.info("[深空铸造体] 空卡自动挂失：{} 张（游戏日 {}）", voided, day);
-            }
-        } catch (Throwable t) {
-            LOGGER.warn("[深空铸造体] 空卡扫描失败：{}", t.toString());
-        }
     }
 
     /** 服务器起来了就读一遍物理蓝图（两个文件夹），并打印联动探测报告 */

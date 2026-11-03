@@ -15,6 +15,7 @@
     "deepspacedeployer:sulfur_crystal",
     "deepspacedeployer:acid_harvester",
     "deepspacedeployer:anti_corrosion_block",
-    "deepspacedeployer:oil_tank"
+    "deepspacedeployer:oil_tank",
+    "deepspacedeployer:electric_engine"
   ]
 }

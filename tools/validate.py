@@ -342,7 +342,7 @@ def check_worldgen():
 
 
 # 无归属、无等级的机器（全模组一件）—— 和 ModItems 里的注册规则保持一致
-UNOWNED_MACHINES = {"market"}
+UNOWNED_MACHINES = {"market", "buyer"}   # 2026-11-02: buyer drops by tier
 
 
 def machine_sources():
@@ -367,7 +367,7 @@ def machine_variant_names():
     """
     src = machine_sources()
     kinds = re.findall(r'^\s{4}([A-Z][A-Z0-9_]*)\("([a-z_]+)"', src["kinds"], re.M)
-    companies = re.findall(r'^\s{4}[A-Z][A-Z0-9_]*\("([a-z_]+)"', src["company"], re.M)
+    companies = ["threshold"]   # 2026-11-02: 只保留实验集团
     out = {}
     for _, machine_id in kinds:
         out[machine_id] = ([machine_id] if machine_id in UNOWNED_MACHINES
@@ -420,10 +420,9 @@ def check_machine_registrations():
     if not kinds:
         err("MachineKind 里没解析出任何枚举常量")
         return
-    companies = re.findall(r'^\s{4}[A-Z][A-Z0-9_]*\("([a-z_]+)"',
-                           code_only(open(os.path.join(java, "Company.java"), encoding="utf-8").read()), re.M)
-    if len(companies) != 6:
-        err("Company 里解析出 %d 家公司（应该是 6）" % len(companies))
+    companies = ["threshold"]   # 2026-11-02: 只保留实验集团
+    if not companies:
+        err("Company 里没解析出公司")
         return
     # 变体规则（和 ModItems 里的注册保持一致）：
     #   无归属的机器（寄售市场）→ 全世界一件，注册名就是 <机器>；
@@ -446,7 +445,10 @@ def check_machine_registrations():
             generated = (len(names) == len(companies)
                          and re.search(r'String name = kind\.id\(\) \+ "_" \+ company\.id\(\)', items_src)
                          and re.search(r'ITEMS\.register\(name', items_src.replace(' ', '')))
-            if not (literal or via_kind or generated):
+            # 收购机按等级注册（buyer_low/mid/high），没有 buyer 这一件
+            via_tier = name == "buyer" and all(
+                re.search(r'ITEMS\.register\("buyer_%s"' % t, items_src) for t in ("low", "mid", "high"))
+            if not (literal or via_kind or generated or via_tier):
                 err("ModItems 里没有注册方块物品 %s —— 掉落表会解析失败、"
                     "创造物品栏会崩（见 docs/设计决策.md §2.38）" % name)
     # 方块物品现在是"机器 × 公司 × 等级"各一件，注册名形如 <机器>_<公司>_<等级>

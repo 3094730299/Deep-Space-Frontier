@@ -23,6 +23,13 @@ public enum Company implements StringRepresentable {
     public static final Company[] VALUES = values();
     public static final int COUNT = VALUES.length;
 
+    /**
+     * 现阶段<b>唯一在用的公司</b>（2026-11-02 老板定：只保留实验集团，其他公司暂时不做）。
+     *
+     * <p>创造栏、收购机结算公司、货币发行方都用它；等以后恢复多公司时改这一处。</p>
+     */
+    public static final Company DEFAULT = THRESHOLD;
+
     private final String id;
     private final String cnName;
     private final String enName;

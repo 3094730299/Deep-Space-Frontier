@@ -6,7 +6,6 @@ import com.deepspacedeployer.Tier;
 import com.deepspacedeployer.block.MachineBlock;
 import com.deepspacedeployer.blockentity.MachineKind;
 import com.deepspacedeployer.economy.CurrencyDenomination;
-import com.deepspacedeployer.item.BankCardItem;
 import com.deepspacedeployer.item.BlueprintVoucherItem;
 import com.deepspacedeployer.item.BuyerBlockItem;
 import com.deepspacedeployer.item.CompanyLicenseItem;
@@ -41,18 +40,7 @@ public final class ModItems {
     public static final DeferredRegister<Item> ITEMS =
             DeferredRegister.create(Registries.ITEM, DeepSpaceDeployer.MOD_ID);
 
-    /** 唯一一种银行卡：走账户、兑换、绑定账户都靠它；余额在世界存档的账户里 */
-    public static final DeferredHolder<Item, BankCardItem> BANK_CARD =
-            ITEMS.register("bank_card", () -> new BankCardItem(new Item.Properties().stacksTo(1)));
-
-    /**
-     * 旧副卡（0.1.10 之前存档里可能还有）。
-     *
-     * <p><b>只在注册表里留一个 id 防止老存档掉物品</b>：不在创造物品栏发放，
-     * 右键时自动转成 {@link #BANK_CARD}。新系统只有一种卡，没有副卡账户。</p>
-     */
-    public static final DeferredHolder<Item, BankCardItem> BANK_CARD_SUB =
-            ITEMS.register("bank_card_sub", () -> new BankCardItem(new Item.Properties().stacksTo(1), true));
+    // 2026-11-02：银行卡体系整个删除（老板定：只保留实验集团，旧东西不继承）
 
     /** 蓝图凭证：商店买来的"某份物理结构的使用权"，对工厂核心右键即选中 */
     public static final DeferredHolder<Item, BlueprintVoucherItem> BLUEPRINT_VOUCHER =
@@ -62,40 +50,35 @@ public final class ModItems {
     public static final DeferredHolder<Item, TierUpgradeKitItem> TIER_UPGRADE_KIT =
             ITEMS.register("tier_upgrade_kit", () -> new TierUpgradeKitItem(new Item.Properties().stacksTo(16)));
 
-    /** 六家公司的授权铭牌：把自建机器改成该公司 */
+    /** 授权铭牌：2026-11-02 起只保留实验集团一种（其他公司暂时不做） */
     public static final List<DeferredHolder<Item, CompanyLicenseItem>> LICENSES;
 
     static {
-        List<DeferredHolder<Item, CompanyLicenseItem>> licenses = new ArrayList<>(Company.COUNT);
-        for (Company company : Company.VALUES) {
-            licenses.add(ITEMS.register(company.id() + "_license",
-                    () -> new CompanyLicenseItem(company, new Item.Properties().stacksTo(16))));
-        }
-        LICENSES = Collections.unmodifiableList(licenses);
+        LICENSES = Collections.unmodifiableList(List.of(
+                ITEMS.register(Company.DEFAULT.id() + "_license",
+                        () -> new CompanyLicenseItem(Company.DEFAULT, new Item.Properties().stacksTo(16)))));
     }
 
+    /** 铭牌：现在只有实验集团一种，传别的公司也返回它 */
     public static Item licenseItem(Company company) {
-        return LICENSES.get(company.ordinal()).get();
+        return LICENSES.get(0).get();
     }
 
     /**
-     * 36 种实体货币：6 家公司 × 6 种面额（1/5/10/20/50/100）。
+     * 实体货币：2026-11-02 起只有<b>实验集团</b> 6 种面额（1/5/10/20/50/100）。
      *
-     * <p>注册名 {@code <公司>_scrip_<面额>}，例如 {@code threshold_scrip_20}；
-     * 堆叠上限 100。钱仍然存在账户里，实体券只是可以在银行存取的外壳。</p>
+     * <p>注册名 {@code threshold_scrip_<面额>}；堆叠上限 100。钱存在玩家账户里，
+     * 实体券只是可以在银行存取的外壳。</p>
      */
     public static final List<DeferredHolder<Item, CurrencyItem>> CURRENCIES;
 
     static {
-        List<DeferredHolder<Item, CurrencyItem>> currencies = new ArrayList<>(
-                Company.COUNT * CurrencyDenomination.COUNT);
-        for (Company company : Company.VALUES) {
-            for (CurrencyDenomination denomination : CurrencyDenomination.VALUES) {
-                String name = company.id() + "_scrip_" + denomination.suffix();
-                currencies.add(ITEMS.register(name,
-                        () -> new CurrencyItem(company, denomination,
-                                new Item.Properties().stacksTo(100))));
-            }
+        List<DeferredHolder<Item, CurrencyItem>> currencies = new ArrayList<>(CurrencyDenomination.COUNT);
+        for (CurrencyDenomination denomination : CurrencyDenomination.VALUES) {
+            String name = Company.DEFAULT.id() + "_scrip_" + denomination.suffix();
+            currencies.add(ITEMS.register(name,
+                    () -> new CurrencyItem(Company.DEFAULT, denomination,
+                            new Item.Properties().stacksTo(100))));
         }
         CURRENCIES = Collections.unmodifiableList(currencies);
     }
@@ -104,9 +87,9 @@ public final class ModItems {
         return CURRENCIES;
     }
 
+    /** 面额 → 票子；公司维度已删，传什么公司都返回实验集团的券 */
     public static Item currencyItem(Company company, CurrencyDenomination denomination) {
-        int index = company.ordinal() * CurrencyDenomination.COUNT + denomination.ordinal();
-        return CURRENCIES.get(index).get();
+        return CURRENCIES.get(denomination.ordinal()).get();
     }
 
     /** 创造栏/发钱用：指定公司、面额、张数（单叠最多 100）。 */
@@ -164,22 +147,20 @@ public final class ModItems {
                 () -> new BlockItem(ModBlocks.get(MachineKind.MARKET), new Item.Properties())));
         MACHINE_VARIANT_ORDER.add(MACHINE_VARIANTS.get(MachineKind.MARKET.id() + "|"));
 
-        // 有归属的方块（工厂核心 / 商店）：6 家公司各一件。
-        // 收购台不归公司，旧 6 个物品仍注册（隐藏）用于老存档/老背包迁移；
-        // 新的 3 个等级物品在下面单独注册。
-        for (MachineKind kind : MachineKind.values()) {
-            if (kind == MachineKind.MARKET) {
-                continue;
-            }
-            for (Company company : Company.VALUES) {
-                String name = kind.id() + "_" + company.id();
-                MACHINE_VARIANTS.put(key(kind, company),
-                        ITEMS.register(name, () -> new BlockItem(ModBlocks.get(kind), new Item.Properties())));
-                if (kind != MachineKind.BUYER) {
-                    MACHINE_VARIANT_ORDER.add(MACHINE_VARIANTS.get(key(kind, company)));
-                }
-            }
-        }
+        // 有归属的方块（工厂核心 / 商店）：2026-11-02 起只有实验集团一件，写死注册名
+        // （tools/validate.py 会静态核对"掉落表指向的物品真的注册了"）。
+        MACHINE_VARIANTS.put(key(MachineKind.TERMINAL, Company.DEFAULT),
+                ITEMS.register("factory_terminal_threshold", () -> new BlockItem(
+                        ModBlocks.get(MachineKind.TERMINAL), new Item.Properties())));
+        MACHINE_VARIANTS.put(key(MachineKind.CORE, Company.DEFAULT),
+                ITEMS.register("factory_core_threshold", () -> new BlockItem(
+                        ModBlocks.get(MachineKind.CORE), new Item.Properties())));
+        MACHINE_VARIANTS.put(key(MachineKind.MODULE_PRINTER, Company.DEFAULT),
+                ITEMS.register("module_printer_threshold", () -> new BlockItem(
+                        ModBlocks.get(MachineKind.MODULE_PRINTER), new Item.Properties())));
+        MACHINE_VARIANT_ORDER.add(MACHINE_VARIANTS.get(key(MachineKind.TERMINAL, Company.DEFAULT)));
+        MACHINE_VARIANT_ORDER.add(MACHINE_VARIANTS.get(key(MachineKind.CORE, Company.DEFAULT)));
+        MACHINE_VARIANT_ORDER.add(MACHINE_VARIANTS.get(key(MachineKind.MODULE_PRINTER, Company.DEFAULT)));
     }
 
     /**
@@ -192,11 +173,12 @@ public final class ModItems {
 
     static {
         List<DeferredHolder<Item, BlockItem>> buyers = new ArrayList<>(Tier.COUNT);
-        for (Tier tier : Tier.VALUES) {
-            String name = MachineKind.BUYER.id() + "_" + tier.id();
-            buyers.add(ITEMS.register(name, () -> new BuyerBlockItem(
-                    ModBlocks.get(MachineKind.BUYER), tier, new Item.Properties())));
-        }
+        buyers.add(ITEMS.register("buyer_low", () -> new BuyerBlockItem(
+                ModBlocks.get(MachineKind.BUYER), Tier.LOW, new Item.Properties())));
+        buyers.add(ITEMS.register("buyer_mid", () -> new BuyerBlockItem(
+                ModBlocks.get(MachineKind.BUYER), Tier.MID, new Item.Properties())));
+        buyers.add(ITEMS.register("buyer_high", () -> new BuyerBlockItem(
+                ModBlocks.get(MachineKind.BUYER), Tier.HIGH, new Item.Properties())));
         BUYER_ITEMS = Collections.unmodifiableList(buyers);
     }
 
@@ -219,8 +201,9 @@ public final class ModItems {
         if (kind == MachineKind.BUYER) {
             return buyerItem(Tier.LOW);
         }
+        // 公司维度已删：有归属的机器只有实验集团一件，传别的公司也返回它
         DeferredHolder<Item, BlockItem> holder = kind.isCompanyBound()
-                ? MACHINE_VARIANTS.get(key(kind, company))
+                ? MACHINE_VARIANTS.get(key(kind, Company.DEFAULT))
                 : MACHINE_VARIANTS.get(kind.id() + "|");
         return holder == null ? Items.AIR : holder.get();
     }
@@ -242,7 +225,7 @@ public final class ModItems {
         ItemStack stack = new ItemStack(item);
         BlockItemStateProperties state = BlockItemStateProperties.EMPTY.with(MachineBlock.TIER, Tier.LOW);
         if (kind.isCompanyBound()) {
-            state = state.with(MachineBlock.COMPANY, company);
+            state = state.with(MachineBlock.COMPANY, Company.DEFAULT);
         }
         stack.set(DataComponents.BLOCK_STATE, state);
         return stack;
@@ -325,17 +308,6 @@ public final class ModItems {
             ITEMS.register("acid_sediment",
                     () -> new BlockItem(ModBlocks.ACID_SEDIMENT.get(), new Item.Properties()));
 
-    /** 是不是银行卡（唯一卡 / 老存档里的旧副卡都算） */
-    public static boolean isBankCard(ItemStack stack) {
-        return !stack.isEmpty() && (stack.is(BANK_CARD.get()) || stack.is(BANK_CARD_SUB.get()));
-    }
-
-    /** @deprecated 旧副卡只剩迁移用途；新代码不要再区分主卡/副卡 */
-    @Deprecated
-    public static boolean isSubCard(ItemStack stack) {
-        return !stack.isEmpty() && stack.is(BANK_CARD_SUB.get());
-    }
-
     public static void register(IEventBus modEventBus) {
         ITEMS.register(modEventBus);
     }
@@ -347,6 +319,12 @@ public final class ModItems {
             ITEMS.register("acid_sediment_dust", () -> new Item(new Item.Properties()));
 
     /** 酸蚀采集器（方块物品） */
+    /** 基础电力发动机 */
+    public static final DeferredHolder<Item, com.deepspacedeployer.item.ElectricEngineItem> ELECTRIC_ENGINE =
+            ITEMS.register("electric_engine",
+                    () -> new com.deepspacedeployer.item.ElectricEngineItem(
+                            ModBlocks.ELECTRIC_ENGINE.get(), new Item.Properties()));
+
     public static final DeferredHolder<Item, BlockItem> ACID_HARVESTER =
             ITEMS.register("acid_harvester",
                     () -> new BlockItem(ModBlocks.ACID_HARVESTER.get(), new Item.Properties()));

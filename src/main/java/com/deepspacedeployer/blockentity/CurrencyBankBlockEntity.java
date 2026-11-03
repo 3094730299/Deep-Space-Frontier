@@ -1,24 +1,17 @@
 package com.deepspacedeployer.blockentity;
 
-import com.deepspacedeployer.economy.CardData;
-import com.deepspacedeployer.economy.CardRegistry;
-import com.deepspacedeployer.economy.CompanyFunds;
-import com.deepspacedeployer.economy.WalletService;
+import com.deepspacedeployer.Company;
+import com.deepspacedeployer.economy.CurrencyDenomination;
+import com.deepspacedeployer.economy.PlayerAccounts;
+import com.deepspacedeployer.item.CurrencyItem;
 import com.deepspacedeployer.net.BankStatePayload;
 import com.deepspacedeployer.registry.ModBlockEntities;
 import com.deepspacedeployer.registry.ModItems;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.NonNullList;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.Component;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.Container;
-import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -28,301 +21,185 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * 深空货币银行方块实体：<b>两个共享卡槽</b>。
+ * 深空货币银行方块实体：<b>玩家账户 + 存取/转账</b>（P2 账户制，不再有银行卡）。
  *
- * <p>两个玩家可以把各自的卡插进同一台银行，打开同一个界面；界面里的
- * “我的卡”由卡主 UUID 判断。转换/转账都从自己的卡出，转移到对方卡（或名字）进。</p>
+ * <p>规则（2026-11-01 重构定稿）：</p>
+ * <ul>
+ *   <li>余额直接挂在玩家 UUID 上，存在 {@link PlayerAccounts}；银行本身<b>不存钱</b>；</li>
+ *   <li>存入：手上/背包里的实体币按面额 1:1 进账户，0% 税；</li>
+ *   <li>取出：按 100/50/20/10/5/1 拆开给，背包满就掉在地上（单次最多 {@value #MAX_STACKS} 叠，防卡服）；</li>
+ *   <li>转账：账户 → 账户，不经过现金、不收税；</li>
+ *   <li>银行是共享方块，谁开界面就操作谁自己的账户。</li>
+ * </ul>
+ *
+ * <p><b>现金槽不在方块实体里</b>：每份菜单各自持有一个 1 格缓冲（{@code CurrencyBankMenu}），
+ * 放进去后当 tick 就入账。这样两个玩家同时开同一台银行时，不会出现
+ * “先 tick 到的人把别人放的钱收走”的抢钱 bug；方块被拆也不会掉出任何钱。</p>
+ *
+ * <p>取现金发 {@link #CASH_ISSUER} 那家公司的券：P2 里账户只有一种「信用点」，
+ * 六家公司券 1:1 等值；等公司系统合并成一家（后续阶段）时改这一处即可。</p>
  */
-public class CurrencyBankBlockEntity extends BlockEntity implements Container {
+public class CurrencyBankBlockEntity extends BlockEntity {
 
-    public static final int SLOTS = 2;
+    /** 取现金时发哪家公司的券（占位：账户制下所有公司券等值）。 */
+    public static final Company CASH_ISSUER = Company.THRESHOLD;
 
-    private final NonNullList<ItemStack> cards = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
+    /** 一次取现金最多给几叠，防止一次取出巨款卡死服务端。 */
+    public static final int MAX_STACKS = 36;
 
     public CurrencyBankBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.CURRENCY_BANK.get(), pos, state);
     }
 
-    private MinecraftServer server() {
-        return level == null ? null : level.getServer();
+    private static PlayerAccounts accounts(ServerPlayer player) {
+        return PlayerAccounts.get(player.serverLevel());
     }
 
-    // ---------------- 卡槽操作 ----------------
-
-    /** 插卡：找一个空槽；绑定/登记后放进去。成功时扣掉玩家手里 1 张。 */
-    public boolean insertCard(ServerPlayer player, ItemStack held) {
-        if (held.isEmpty() || !CardData.isCard(held)) {
-            return false;
-        }
-        int slot = firstEmpty();
-        if (slot < 0) {
-            player.displayClientMessage(Component.translatable(
-                    "msg.deepspacedeployer.bank_slots_full"), true);
-            return false;
-        }
-        if (WalletService.isVoided(player.server, held)) {
-            // 废卡也允许暂存/取回，只是不能作为转账来源；界面会标灰
-            ItemStack stored = held.copyWithCount(1);
-            cards.set(slot, stored);
-            held.shrink(1);
-            setChanged();
-            sendNearby();
-            return true;
-        }
-        ItemStack stored = held.copyWithCount(1);
-        if (!CardData.hasAccount(stored)) {
-            if (WalletService.canAdd(player)) {
-                CardData.bindIfMissing(stored, player);
-                WalletService.ensureRegistered(player, stored);
-            } else {
-                player.displayClientMessage(Component.translatable(
-                        "msg.deepspacedeployer.bank_slot_unbound_limit"), true);
-            }
-        } else {
-            WalletService.ensureRegistered(player, stored);
-        }
-        cards.set(slot, stored);
-        held.shrink(1);
-        setChanged();
-        sendNearby();
-        return true;
+    /** 玩家当前余额（没有记录 = 0）。 */
+    public long balanceOf(ServerPlayer player) {
+        return accounts(player).get(player.getUUID());
     }
 
-    /** 取回自己插在银行里的卡（潜行右键银行）。 */
-    public int removeCards(ServerPlayer player) {
-        int moved = 0;
-        for (int i = 0; i < SLOTS; i++) {
-            ItemStack card = cards.get(i);
-            if (card.isEmpty()) {
-                continue;
-            }
-            // 未绑定的暂存卡谁都能取回；已绑定的只有卡主能取
-            if (CardData.hasAccount(card) && !CardData.isBoundTo(card, player)) {
-                continue;
-            }
-            if (!player.getInventory().add(card.copy())) {
-                player.drop(card.copy(), false);
-            }
-            cards.set(i, ItemStack.EMPTY);
-            moved++;
+    // ---------------- 现金 → 账户 ----------------
+
+    /** 把一笔现金面额加进账户（调用方负责把物品从背包/槽里拿掉）。 */
+    public long deposit(ServerPlayer player, long value) {
+        if (value <= 0L) {
+            return 0L;
         }
-        if (moved > 0) {
-            setChanged();
-            sendNearby();
-        }
-        return moved;
+        accounts(player).add(player.getUUID(), value);
+        return value;
     }
 
-    /** 银行里属于这个玩家的第一张卡（转换/转出用）。 */
-    public ItemStack cardFor(ServerPlayer player) {
-        for (ItemStack card : cards) {
-            if (!card.isEmpty() && CardData.isBoundTo(card, player)) {
-                return card;
-            }
-        }
-        return ItemStack.EMPTY;
-    }
-
-    /** 银行里另一个玩家的卡（当面转给对方用；没有就空）。 */
-    public ItemStack otherCardFor(ServerPlayer player) {
-        for (ItemStack card : cards) {
-            if (!card.isEmpty() && !CardData.isBoundTo(card, player)) {
-                return card;
-            }
-        }
-        return ItemStack.EMPTY;
-    }
-
-    private int firstEmpty() {
-        for (int i = 0; i < SLOTS; i++) {
-            if (cards.get(i).isEmpty()) {
-                return i;
-            }
-        }
-        return -1;
-    }
-
-    // ---------------- 状态同步 ----------------
-
-    public void sendTo(ServerPlayer player) {
-        CompanyFunds funds = CompanyFunds.get(player.server);
-        List<BankStatePayload.Slot> slots = new ArrayList<>(SLOTS);
-        for (ItemStack card : cards) {
-            boolean empty = card.isEmpty();
-            boolean mine = !empty && CardData.isBoundTo(card, player);
-            boolean voided = !empty && WalletService.isVoided(player.server, card);
-            UUID account = empty ? null : CardData.accountId(card);
-            String ownerName = "";
-            if (!empty) {
-                ownerName = account == null
-                        ? Component.translatable("gui.deepspacedeployer.bank_unbound").getString()
-                        : CardData.accountName(card);
-            }
-            long slotTotal = account != null && !voided ? funds.totalAssets(account) : 0L;
-            long[] slotBalances = account != null && !voided
-                    ? funds.snapshot(account)
-                    : new long[CompanyFunds.SLOT_COUNT];
-            slots.add(new BankStatePayload.Slot(
-                    empty,
-                    empty ? ItemStack.EMPTY : card.copyWithCount(1),
-                    empty ? "" : displayName(card),
-                    ownerName,
-                    account == null ? "" : account.toString(),
-                    mine,
-                    voided,
-                    slotTotal,
-                    slotBalances));
-        }
-
-        ItemStack mineCard = cardFor(player);
-        long[] balances = new long[CompanyFunds.SLOT_COUNT];
+    /**
+     * 把玩家背包里的所有实体币存进账户（界面「全部存入」）。
+     *
+     * @return 实际存入金额；背包里没有实体币返回 0
+     */
+    public long depositInventory(ServerPlayer player) {
+        Inventory inventory = player.getInventory();
         long total = 0L;
-        String accountName = "";
-        String cardName = "";
-        boolean voided = false;
-        if (!mineCard.isEmpty()) {
-            accountName = CardData.accountName(mineCard);
-            cardName = displayName(mineCard);
-            UUID account = CardData.accountId(mineCard);
-            voided = WalletService.isVoided(player.server, mineCard);
-            if (account != null && !voided) {
-                balances = funds.snapshot(account);
-                total = funds.totalAssets(account);
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack stack = inventory.getItem(i);
+            long value = cashValue(stack);
+            if (value <= 0L) {
+                continue;
             }
+            total += value;
+            inventory.removeItem(i, stack.getCount());
         }
-
-        PacketDistributor.sendToPlayer(player, new BankStatePayload(
-                List.copyOf(slots), balances, total, accountName, cardName, voided));
+        if (total <= 0L) {
+            return 0L;
+        }
+        return deposit(player, total);
     }
 
-    /** 银行里的卡变了：把新状态发给 16 格内的玩家（两边界面都会刷新）。 */
-    public void sendNearby() {
-        MinecraftServer server = server();
-        if (server == null) {
+    // ---------------- 账户 → 现金 ----------------
+
+    /**
+     * 从账户取现金（按面额拆分，背包满则掉在地上）。
+     *
+     * @param amount 想取的金额；超过余额时只取余额
+     * @return 实际取出的金额；余额为 0 时返回 0
+     */
+    public long withdraw(ServerPlayer player, long amount) {
+        if (amount <= 0L) {
+            return 0L;
+        }
+        PlayerAccounts accounts = accounts(player);
+        long give = Math.min(amount, accounts.get(player.getUUID()));
+        if (give <= 0L) {
+            return 0L;
+        }
+        List<ItemStack> plan = planCash(give);
+        long total = 0L;
+        for (ItemStack stack : plan) {
+            total += cashValue(stack);
+        }
+        if (total <= 0L || !accounts.take(player.getUUID(), total)) {
+            return 0L;
+        }
+        for (ItemStack stack : plan) {
+            if (!player.getInventory().add(stack)) {
+                player.drop(stack, false);
+            }
+        }
+        return total;
+    }
+
+    /** 按 100 → 1 贪心拆面额；最多 {@link #MAX_STACKS} 叠，一叠最多 100 张。 */
+    private static List<ItemStack> planCash(long amount) {
+        List<ItemStack> out = new ArrayList<>();
+        long left = amount;
+        CurrencyDenomination[] values = CurrencyDenomination.VALUES;
+        for (int i = values.length - 1; i >= 0 && left > 0L && out.size() < MAX_STACKS; i--) {
+            int value = values[i].value();
+            long count = left / value;
+            while (count > 0L && out.size() < MAX_STACKS) {
+                int stackSize = (int) Math.min(100L, count);
+                out.add(ModItems.currencyStack(CASH_ISSUER, values[i], stackSize));
+                left -= (long) stackSize * value;
+                count -= stackSize;
+            }
+        }
+        return out;
+    }
+
+    // ---------------- 转账 ----------------
+
+    /** 账户 → 账户；余额不足或转给自己返回 false，余额不做任何变化。 */
+    public boolean transfer(ServerPlayer from, UUID target, long amount) {
+        return accounts(from).transfer(from.getUUID(), target, amount);
+    }
+
+    // ---------------- 状态 / 可用性 ----------------
+
+    /** 把余额推给某个玩家（打开界面时 / 余额变化时）。 */
+    public void sendTo(ServerPlayer player) {
+        if (this.level == null || this.level.isClientSide) {
             return;
         }
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (player.level() == level
-                    && player.distanceToSqr(worldPosition.getX() + 0.5D,
-                    worldPosition.getY() + 0.5D, worldPosition.getZ() + 0.5D) <= 256.0D) {
-                sendTo(player);
+        PacketDistributor.sendToPlayer(player, new BankStatePayload(balanceOf(player)));
+    }
+
+    /** 界面还开着的距离检查（4 格内、方块还在）。 */
+    public boolean stillValidFor(Player player) {
+        return this.level != null
+                && this.level.getBlockEntity(this.worldPosition) == this
+                && player.distanceToSqr(this.worldPosition.getX() + 0.5D,
+                this.worldPosition.getY() + 0.5D, this.worldPosition.getZ() + 0.5D) <= 64.0D;
+    }
+
+    /** 一叠实体币值多少钱（不是实体币返回 0）。 */
+    public static long cashValue(ItemStack stack) {
+        CurrencyItem currency = ModItems.currencyOf(stack);
+        return currency == null ? 0L : (long) currency.value() * stack.getCount();
+    }
+
+    /**
+     * 取现金的拆分说明（{@code /dsd selftest} 用，也方便对账）：
+     * {@code 1234 → 12×100 + 1×20 + 1×10 + 4×1}（这里只算理想拆分，
+     * 实际单次最多 {@link #MAX_STACKS} 叠）。
+     */
+    public static String describeCash(long amount) {
+        if (amount <= 0L) {
+            return "0";
+        }
+        StringBuilder out = new StringBuilder();
+        long left = amount;
+        CurrencyDenomination[] values = CurrencyDenomination.VALUES;
+        for (int i = values.length - 1; i >= 0 && left > 0L; i--) {
+            int value = values[i].value();
+            long count = left / value;
+            if (count <= 0L) {
+                continue;
             }
-        }
-    }
-
-    private String displayName(ItemStack card) {
-        String label = CardData.cardLabel(card);
-        if (label.isEmpty()) {
-            UUID cardId = CardData.cardId(card);
-            MinecraftServer server = server();
-            if (cardId != null && server != null) {
-                CardRegistry.CardRecord record = CardRegistry.get(server).find(cardId);
-                if (record != null) {
-                    label = record.name();
-                }
+            if (out.length() > 0) {
+                out.append(" + ");
             }
+            out.append(count).append('×').append(value);
+            left -= count * value;
         }
-        if (label.isEmpty()) {
-            label = Component.translatable("item.deepspacedeployer.bank_card").getString();
-        }
-        return label;
-    }
-
-    // ---------------- 掉落 / 存档 ----------------
-
-    public void dropAll() {
-        if (level == null || level.isClientSide) {
-            return;
-        }
-        for (int i = 0; i < SLOTS; i++) {
-            ItemStack card = cards.get(i);
-            if (!card.isEmpty()) {
-                Block.popResource(level, worldPosition, card.copy());
-                cards.set(i, ItemStack.EMPTY);
-            }
-        }
-        setChanged();
-    }
-
-    @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        ContainerHelper.saveAllItems(tag, cards, registries);
-    }
-
-    @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        ContainerHelper.loadAllItems(tag, cards, registries);
-    }
-
-    // ---------------- Container：给 CurrencyBankMenu 的两个卡槽用 ----------------
-
-    @Override
-    public int getContainerSize() {
-        return SLOTS;
-    }
-
-    @Override
-    public boolean isEmpty() {
-        for (ItemStack card : cards) {
-            if (!card.isEmpty()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    @Override
-    public ItemStack getItem(int slot) {
-        return slot >= 0 && slot < SLOTS ? cards.get(slot) : ItemStack.EMPTY;
-    }
-
-    @Override
-    public ItemStack removeItem(int slot, int amount) {
-        return ContainerHelper.removeItem(cards, slot, amount);
-    }
-
-    @Override
-    public ItemStack removeItemNoUpdate(int slot) {
-        return ContainerHelper.takeItem(cards, slot);
-    }
-
-    @Override
-    public void setItem(int slot, ItemStack stack) {
-        if (slot < 0 || slot >= SLOTS) {
-            return;
-        }
-        cards.set(slot, stack);
-        setChanged();
-        // 菜单拖卡/Shift 快速移动不会经过 insertCard；这里补一次状态同步，
-        // 否则刚放进去时槽位名/卡内总资产要等下一次操作才刷新。
-        if (level != null && !level.isClientSide) {
-            sendNearby();
-        }
-    }
-
-    @Override
-    public boolean stillValid(Player player) {
-        return level != null
-                && level.getBlockEntity(worldPosition) == this
-                && player.distanceToSqr(worldPosition.getX() + 0.5D,
-                worldPosition.getY() + 0.5D, worldPosition.getZ() + 0.5D) <= 64.0D;
-    }
-
-    @Override
-    public void clearContent() {
-        cards.clear();
-        setChanged();
-    }
-
-    @Override
-    public boolean canPlaceItem(int slot, ItemStack stack) {
-        return ModItems.isBankCard(stack);
-    }
-
-    @Override
-    public int getMaxStackSize() {
-        return 1;
+        return out.length() == 0 ? "0" : out.toString();
     }
 }

@@ -45,10 +45,9 @@ public final class SelfTest {
             lines.add((key == null ? "[X] 方块没注册：" : "[OK] 方块 ") + kind.id() + " -> " + key);
             blocks++;
         }
-        lines.add("[OK] 银行卡 -> " + BuiltInRegistries.ITEM.getKey(ModItems.BANK_CARD.get()));
         lines.add("[OK] 蓝图凭证 -> " + BuiltInRegistries.ITEM.getKey(ModItems.BLUEPRINT_VOUCHER.get()));
         lines.add("[OK] 等级升级套件 -> " + BuiltInRegistries.ITEM.getKey(ModItems.TIER_UPGRADE_KIT.get()));
-        lines.add("（六种票据已按老板要求删除，钱只存在「公司账户 + 卡上余额」两处）");
+        lines.add("（六种票据已删；P2 起钱主存「玩家账户」，银行卡到 P4 才删）");
         lines.add("共检查 " + blocks + " 个方块、4 类物品");
 
         // 2) 价目表
@@ -112,7 +111,8 @@ public final class SelfTest {
                 Config.REPUTATION_PER_1000_SPENT.get() + " 票据/点");
         lines.add("焊接 最多 " + Config.WELDER_MAX_BLOCKS.get() + " 方块 / 半径 " + Config.WELDER_RADIUS.get()
                 + " 格 ｜ 组装即物理化 " + Config.ASSEMBLE_AS_PHYSICS.get());
-        lines.add("必须插卡开机 " + Config.REQUIRE_CARD_FOR_MACHINES.get());
+        lines.add("机器插卡要求：已取消（2026-11-02 起机器开箱即用；"
+                + "配置项 factory.require_bank_card 已废弃，读到的旧值 " + Config.REQUIRE_CARD_FOR_MACHINES.get() + " 不生效）");
         lines.add("创造板条箱无限材料 " + Config.CREATIVE_CRATE_INFINITE.get()
                 + "（半径 " + Config.CREATIVE_CRATE_RANGE.get() + " 格）｜ 桥："
                 + com.deepspacedeployer.integration.CreativeCrateBridge.describe());
@@ -137,6 +137,44 @@ public final class SelfTest {
             }
         } catch (Throwable t) {
             lines.add("[X] 声望数据异常：" + t);
+        }
+
+        // 5b) 玩家账户（P2 账户制）：账本可读写 + 现金拆分抽查
+        try {
+            com.deepspacedeployer.economy.PlayerAccounts accounts =
+                    com.deepspacedeployer.economy.PlayerAccounts.get(server.overworld());
+            lines.add("[OK] 玩家账户表可读写（" + com.deepspacedeployer.economy.PlayerAccounts.FILE_NAME
+                    + "），已记账玩家 " + accounts.snapshot().size() + " 个");
+            var online = server.getPlayerList().getPlayers();
+            if (!online.isEmpty()) {
+                var first = online.get(0);
+                lines.add("（" + first.getGameProfile().getName() + " 账户余额："
+                        + accounts.get(first.getUUID()) + " 元；1234 元会取成 "
+                        + com.deepspacedeployer.blockentity.CurrencyBankBlockEntity.describeCash(1234) + "）");
+            } else {
+                lines.add("（暂无在线玩家，跳过账户抽查）");
+            }
+        } catch (Throwable t) {
+            lines.add("[X] 玩家账户异常：" + t);
+        }
+
+        // 5c) 公司账户门面（P4-1）：7 个槽位现在都指向同一笔玩家账户余额
+        try {
+            com.deepspacedeployer.economy.CompanyFunds funds =
+                    com.deepspacedeployer.economy.CompanyFunds.get(server);
+            lines.add("[OK] 公司账户门面已接到玩家账户：旧数据迁移=" + (funds.migrated() ? "已完成" : "待处理")
+                    + "，旧数据条目 " + funds.legacyEntries() + " 个");
+            var online = server.getPlayerList().getPlayers();
+            if (!online.isEmpty()) {
+                var first = online.get(0);
+                long viaFunds = funds.balance(first.getUUID(), Company.VALUES[0]);
+                long viaAccounts = com.deepspacedeployer.economy.PlayerAccounts
+                        .get(server.overworld()).get(first.getUUID());
+                lines.add("[" + (viaFunds == viaAccounts ? "OK" : "!!") + "] "
+                        + "门面余额与玩家账户一致：门面 " + viaFunds + " / 账户 " + viaAccounts);
+            }
+        } catch (Throwable t) {
+            lines.add("[X] 公司账户门面异常：" + t);
         }
 
         // 6) 联动

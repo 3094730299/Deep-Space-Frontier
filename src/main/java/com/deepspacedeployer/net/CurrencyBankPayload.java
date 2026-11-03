@@ -9,37 +9,25 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * 客户端 → 服务端：货币银行的一次操作。
+ * 客户端 → 服务端：货币银行的一次操作（P2 账户制，不再带卡/公司/面额）。
  *
- * <p>卡拿在手里（不插进方块），服务端按 {@code hand} 找到那张卡再校验；
- * 挂失则按 {@code cardId} 找到玩家选中的那张卡（不一定在手里）。</p>
+ * <p>服务端一律重算：余额、目标玩家、金额，客户端发来的只是“意图”。</p>
  *
- * @param action     0~3 旧单动作（保留）/ 4 免费取卡 / 5 旧挂失 / 6 确认转账 /
- *                   7 按卡槽挂失 / 8 存实体币 / 9 取实体币
- * @param from       源槽位：0~5 六家公司，6 通用；卡槽挂失时=0/1；
- *                   存/取实体币时=公司序号
- * @param to         目标槽位：0~5 六家公司，6 通用；
- *                   存/取实体币时=面额序号（0=1, 1=5, 2=10, 3=20, 4=50, 5=100）
- * @param amount     金额；存/取实体币时=张数（存全部=0）
- * @param targetName 转账目标玩家名或 UUID（确认转账时填了=名字转账）
- * @param cardId     旧挂失选中的卡 id（其它操作空字符串）
- * @param hand       兼容旧字段；银行不再用
- * @param force      卡槽挂失时：true=没有接收卡也强行挂失并清空余额
+ * @param action 见下面的 ACTION_* 常量
+ * @param amount 取款/转账金额（存入不用）
+ * @param target 转账目标玩家名或 UUID（其它操作为空字符串）
  */
-public record CurrencyBankPayload(int action, int from, int to, long amount,
-                                  String targetName, String cardId, int hand,
-                                  boolean force) implements CustomPacketPayload {
+public record CurrencyBankPayload(int action, long amount, String target)
+        implements CustomPacketPayload {
 
-    public static final int ACTION_COMPANY_TO_COMPANY = 0;
-    public static final int ACTION_COMPANY_TO_GENERIC = 1;
-    public static final int ACTION_GENERIC_TO_COMPANY = 2;
+    /** 背包里所有实体币存进账户 */
+    public static final int ACTION_DEPOSIT_ALL = 0;
+    /** 按金额取现金 */
+    public static final int ACTION_WITHDRAW = 1;
+    /** 余额全部取成现金 */
+    public static final int ACTION_WITHDRAW_ALL = 2;
+    /** 转账给另一个玩家账户 */
     public static final int ACTION_TRANSFER = 3;
-    public static final int ACTION_FREE_CARD = 4;
-    public static final int ACTION_VOID = 5;
-    public static final int ACTION_CONFIRM = 6;
-    public static final int ACTION_VOID_SLOT = 7;
-    public static final int ACTION_DEPOSIT_CASH = 8;
-    public static final int ACTION_WITHDRAW_CASH = 9;
 
     public static final CustomPacketPayload.Type<CurrencyBankPayload> TYPE =
             new CustomPacketPayload.Type<>(
@@ -49,18 +37,11 @@ public record CurrencyBankPayload(int action, int from, int to, long amount,
             StreamCodec.of(
                     (buf, p) -> {
                         buf.writeVarInt(p.action());
-                        buf.writeVarInt(p.from());
-                        buf.writeVarInt(p.to());
                         buf.writeLong(p.amount());
-                        buf.writeUtf(p.targetName() == null ? "" : p.targetName(), 64);
-                        buf.writeUtf(p.cardId() == null ? "" : p.cardId(), 36);
-                        buf.writeVarInt(p.hand());
-                        buf.writeBoolean(p.force());
+                        buf.writeUtf(p.target() == null ? "" : p.target(), 64);
                     },
                     buf -> new CurrencyBankPayload(
-                            buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
-                            buf.readLong(), buf.readUtf(64), buf.readUtf(36), buf.readVarInt(),
-                            buf.readBoolean()));
+                            buf.readVarInt(), buf.readLong(), buf.readUtf(64)));
 
     @Override
     public CustomPacketPayload.Type<? extends CustomPacketPayload> type() {

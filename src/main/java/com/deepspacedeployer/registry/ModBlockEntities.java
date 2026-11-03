@@ -60,6 +60,12 @@ public final class ModBlockEntities {
 
 
     /** 酸蚀采集器 */
+    /** 基础电力发动机 */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.deepspacedeployer.power.ElectricEngineBlockEntity>>
+            ELECTRIC_ENGINE = BLOCK_ENTITIES.register("electric_engine", () -> BlockEntityType.Builder.of(
+                    com.deepspacedeployer.power.ElectricEngineBlockEntity::new,
+                    ModBlocks.ELECTRIC_ENGINE.get()).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.deepspacedeployer.harvester.AcidHarvesterBlockEntity>>
             ACID_HARVESTER = BLOCK_ENTITIES.register("acid_harvester", () -> BlockEntityType.Builder.of(
                     com.deepspacedeployer.harvester.AcidHarvesterBlockEntity::new,

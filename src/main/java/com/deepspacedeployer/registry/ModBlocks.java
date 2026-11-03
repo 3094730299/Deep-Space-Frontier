@@ -167,6 +167,15 @@ public final class ModBlocks {
     private ModBlocks() {
     }
     /** 酸蚀采集器：Create 应力驱动，挖坑里的酸蚀沉积物 */
+    /** 基础电力发动机（Create 动能方块 + FE） */
+    public static final DeferredHolder<Block, com.deepspacedeployer.power.ElectricEngineBlock> ELECTRIC_ENGINE =
+            BLOCKS.register("electric_engine", () -> new com.deepspacedeployer.power.ElectricEngineBlock(
+                    Block.Properties.of()
+                            .mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                            .strength(4.0F)
+                            .requiresCorrectToolForDrops()
+                            .noOcclusion()));
+
     public static final DeferredHolder<Block, com.deepspacedeployer.harvester.AcidHarvesterBlock> ACID_HARVESTER =
             BLOCKS.register("acid_harvester", () -> new com.deepspacedeployer.harvester.AcidHarvesterBlock(
                     Block.Properties.of()

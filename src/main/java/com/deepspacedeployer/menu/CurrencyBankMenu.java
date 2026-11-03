@@ -1,13 +1,9 @@
 package com.deepspacedeployer.menu;
 
 import com.deepspacedeployer.blockentity.CurrencyBankBlockEntity;
-import com.deepspacedeployer.economy.CardData;
-import com.deepspacedeployer.economy.CurrencyBankService;
-import com.deepspacedeployer.economy.WalletService;
+import com.deepspacedeployer.economy.PlayerAccounts;
 import com.deepspacedeployer.registry.ModItems;
 import com.deepspacedeployer.registry.ModMenus;
-import net.minecraft.ChatFormatting;
-import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -18,36 +14,44 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * 深空货币银行菜单：<b>两个共享卡槽 + 玩家背包</b>。
+ * 深空货币银行菜单：<b>1 个现金槽 + 玩家背包</b>（P2 账户制，银行卡槽已删）。
  *
- * <p>老板 2026-10-21 的要求：银行卡要能从界面下方物品栏拖进卡槽，不能只靠右键。
- * 所以银行从纯自定义界面改成了真正的 {@link AbstractContainerMenu}：</p>
  * <ul>
- *   <li>槽 0/1 = 银行的两个共享卡槽（实际存在方块实体里，破坏方块会掉）；</li>
- *   <li>槽 2~37 = 玩家背包 3×9 + 快捷栏；</li>
- *   <li>银行卡放进卡槽时服务端绑定/登记；只有卡主能把卡拿走。</li>
+ *   <li>槽 0 = 现金槽（只收实体币）；</li>
+ *   <li>槽 1~36 = 玩家背包 3×9 + 快捷栏（底对齐）。</li>
  * </ul>
+ *
+ * <p><b>现金槽是每份菜单自己的 1 格缓冲</b>，不是方块实体的共享库存：放进去的东西
+ * 下一次 {@link #broadcastChanges()} 就换算成金额进<b>本人</b>账户。这样两个玩家同时
+ * 开同一台银行也不会互相抢钱，方块被拆也不会掉出钱。</p>
+ *
+ * <p>结算放在 tick 而不是 {@code Slot#set} 里，避免在点击处理中间清空槽位造成复制/吞物品。</p>
  */
 public class CurrencyBankMenu extends AbstractContainerMenu {
 
-    public static final int BANK_SLOTS = 2;
-    private static final int PLAYER_INV_START = BANK_SLOTS;
-    private static final int PLAYER_MAIN_START = BANK_SLOTS;          // 2..28
-    private static final int PLAYER_HOTBAR_START = BANK_SLOTS + 27;   // 29..37
+    public static final int CASH_SLOTS = 1;
 
-    /** 银行卡槽的界面坐标（相对 image 左上角） */
-    public static final int BANK_SLOT_1_X = 20;
-    public static final int BANK_SLOT_1_Y = 24;
-    public static final int BANK_SLOT_2_X = 170;
-    public static final int BANK_SLOT_2_Y = 24;
+    private static final int PLAYER_INV_START = CASH_SLOTS;
+    private static final int PLAYER_MAIN_START = CASH_SLOTS;
+    private static final int PLAYER_HOTBAR_START = CASH_SLOTS + 27;
+
+    /** 现金槽坐标（相对 image 左上角） */
+    public static final int CASH_SLOT_X = 20;
+    public static final int CASH_SLOT_Y = 52;
 
     /** 玩家背包坐标：3×9 + 快捷栏，底对齐 */
     public static final int PLAYER_INV_X = 79;
     public static final int PLAYER_MAIN_Y = 160;
     public static final int PLAYER_HOTBAR_Y = 214;
 
-    private final Container bank;
+    /** 现金缓冲：每份菜单独立，服务端/客户端各一个。 */
+    private final Container cash = new SimpleContainer(CASH_SLOTS);
+    /** 服务端才有；客户端为 null。 */
+    private final CurrencyBankBlockEntity bank;
     private final Player owner;
+
+    /** 上次推给客户端的余额，用来判断要不要重发（避免每 tick 发包）。 */
+    private long shownBalance = Long.MIN_VALUE;
 
     /** 服务端：接方块实体。 */
     public CurrencyBankMenu(int windowId, Inventory playerInventory, CurrencyBankBlockEntity bank) {
@@ -57,17 +61,16 @@ public class CurrencyBankMenu extends AbstractContainerMenu {
         setupSlots(playerInventory);
     }
 
-    /** 客户端：只用于同步显示，两个卡槽用临时容器。 */
+    /** 客户端：余额靠 {@code BankStatePayload} 同步。 */
     public CurrencyBankMenu(int windowId, Inventory playerInventory) {
         super(ModMenus.CURRENCY_BANK.get(), windowId);
-        this.bank = new SimpleContainer(BANK_SLOTS);
+        this.bank = null;
         this.owner = playerInventory.player;
         setupSlots(playerInventory);
     }
 
     private void setupSlots(Inventory playerInventory) {
-        this.addSlot(new BankCardSlot(this.bank, 0, BANK_SLOT_1_X, BANK_SLOT_1_Y, this.owner));
-        this.addSlot(new BankCardSlot(this.bank, 1, BANK_SLOT_2_X, BANK_SLOT_2_Y, this.owner));
+        this.addSlot(new CashSlot(this.cash, 0, CASH_SLOT_X, CASH_SLOT_Y));
 
         for (int row = 0; row < 3; row++) {
             for (int col = 0; col < 9; col++) {
@@ -76,9 +79,43 @@ public class CurrencyBankMenu extends AbstractContainerMenu {
             }
         }
         for (int col = 0; col < 9; col++) {
-            this.addSlot(new Slot(playerInventory, col,
-                    PLAYER_INV_X + col * 18, PLAYER_HOTBAR_Y));
+            this.addSlot(new Slot(playerInventory, col, PLAYER_INV_X + col * 18, PLAYER_HOTBAR_Y));
         }
+    }
+
+    @Override
+    public void broadcastChanges() {
+        // 服务端每 tick 一次：现金槽自动入库 + 余额变化时推状态
+        if (this.bank != null && this.owner instanceof ServerPlayer player) {
+            long added = depositCashSlot(player);
+            long balance = PlayerAccounts.get(player.serverLevel()).get(player.getUUID());
+            if (added > 0L || balance != this.shownBalance) {
+                this.shownBalance = balance;
+                this.bank.sendTo(player);
+            }
+        }
+        super.broadcastChanges();
+    }
+
+    /** 把现金槽里的东西换成金额进账户；返回实际入账金额。 */
+    private long depositCashSlot(ServerPlayer player) {
+        long value = CurrencyBankBlockEntity.cashValue(this.cash.getItem(0));
+        if (value <= 0L || this.bank == null) {
+            return 0L;
+        }
+        this.cash.setItem(0, ItemStack.EMPTY);
+        return this.bank.deposit(player, value);
+    }
+
+    @Override
+    public void removed(Player player) {
+        // 关界面那一刻槽里有残钱也要进账户，不能凭空消失
+        if (this.bank != null && player instanceof ServerPlayer serverPlayer) {
+            if (depositCashSlot(serverPlayer) > 0L) {
+                this.bank.sendTo(serverPlayer);
+            }
+        }
+        super.removed(player);
     }
 
     @Override
@@ -87,32 +124,15 @@ public class CurrencyBankMenu extends AbstractContainerMenu {
         if (slot == null || !slot.hasItem()) {
             return ItemStack.EMPTY;
         }
-        if (index < BANK_SLOTS && !slot.mayPickup(player)) {
-            return ItemStack.EMPTY;
-        }
         ItemStack stack = slot.getItem();
         ItemStack copy = stack.copy();
-        if (index < BANK_SLOTS) {
-            // 银行卡槽 → 背包
+        if (index < CASH_SLOTS) {
             if (!this.moveItemStackTo(stack, PLAYER_INV_START, this.slots.size(), true)) {
                 return ItemStack.EMPTY;
             }
-        } else if (ModItems.isBankCard(stack)) {
-            // 背包里的银行卡优先塞进银行空卡槽
-            if (this.moveItemStackTo(stack, 0, BANK_SLOTS, false)) {
-                if (stack.isEmpty()) {
-                    slot.set(ItemStack.EMPTY);
-                } else {
-                    slot.setChanged();
-                }
-                return copy;
-            }
-            // 塞不进去就照常在背包/快捷栏之间换位
-            if (index < PLAYER_HOTBAR_START) {
-                if (!this.moveItemStackTo(stack, PLAYER_HOTBAR_START, this.slots.size(), false)) {
-                    return ItemStack.EMPTY;
-                }
-            } else if (!this.moveItemStackTo(stack, PLAYER_MAIN_START, PLAYER_HOTBAR_START, false)) {
+        } else if (ModItems.currencyOf(stack) != null) {
+            // 背包里的实体币优先塞进现金槽（下一 tick 自动入库）
+            if (!this.moveItemStackTo(stack, 0, CASH_SLOTS, false)) {
                 return ItemStack.EMPTY;
             }
         } else if (index < PLAYER_HOTBAR_START) {
@@ -133,100 +153,24 @@ public class CurrencyBankMenu extends AbstractContainerMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return this.bank.stillValid(player);
+        return this.bank == null || this.bank.stillValidFor(player);
     }
 
-    /** 非「转账/挂失」页面隐藏并禁用两个卡槽（客户端表现；服务端仍以实际操作为准）。 */
-    public void setCardSlotsActive(boolean active) {
-        for (int i = 0; i < BANK_SLOTS; i++) {
-            if (this.slots.get(i) instanceof BankCardSlot cardSlot) {
-                cardSlot.active = active;
-            }
-        }
-    }
+    /** 现金槽：只收实体币，一叠最多 100。 */
+    private static final class CashSlot extends Slot {
 
-    /** 挂失页只需要一个卡槽：0 显示，1 隐藏；转账页两个都显示。 */
-    public void setCardSlotActive(int index, boolean active) {
-        if (index >= 0 && index < BANK_SLOTS
-                && this.slots.get(index) instanceof BankCardSlot cardSlot) {
-            cardSlot.active = active;
-        }
-    }
-
-    @Override
-    public void slotsChanged(Container container) {
-        super.slotsChanged(container);
-        if (this.bank instanceof CurrencyBankBlockEntity be
-                && be.getLevel() != null && !be.getLevel().isClientSide) {
-            be.sendNearby();
-        }
-    }
-
-    /**
-     * 银行卡槽：只收银行卡；放进去时绑定/登记；只有卡主能拿走。
-     */
-    private static final class BankCardSlot extends Slot {
-
-        private final Player player;
-        private boolean active = true;
-
-        private BankCardSlot(Container container, int slot, int x, int y, Player player) {
+        private CashSlot(Container container, int slot, int x, int y) {
             super(container, slot, x, y);
-            this.player = player;
-        }
-
-        @Override
-        public boolean isActive() {
-            return this.active;
         }
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            // 卡槽只负责暂存；绑定/2 张上限在 set() 里处理，避免“怎么都放不进去”
-            return ModItems.isBankCard(stack);
-        }
-
-        @Override
-        public boolean mayPickup(Player player) {
-            ItemStack stack = this.getItem();
-            return stack.isEmpty()
-                    || !CardData.hasAccount(stack)
-                    || CardData.isBoundTo(stack, player);
+            return ModItems.currencyOf(stack) != null;
         }
 
         @Override
         public int getMaxStackSize() {
-            return 1;
-        }
-
-        @Override
-        public void set(ItemStack stack) {
-            if (this.player instanceof ServerPlayer serverPlayer
-                    && !serverPlayer.level().isClientSide && !stack.isEmpty()) {
-                ItemStack one = stack.copyWithCount(1);
-                if (!CardData.hasAccount(one)) {
-                    // 未绑定：还有名额就顺手绑定/登记；没名额就只暂存，不占用银行转账
-                    if (WalletService.canAdd(serverPlayer)) {
-                        CardData.bindIfMissing(one, serverPlayer);
-                        WalletService.ensureRegistered(serverPlayer, one);
-                        CurrencyBankService.sendCardList(serverPlayer);
-                    } else {
-                        serverPlayer.displayClientMessage(Component.translatable(
-                                "msg.deepspacedeployer.bank_slot_unbound_limit")
-                                .withStyle(ChatFormatting.RED), true);
-                    }
-                    super.set(one);
-                    return;
-                }
-                // 已绑定：能登记就登记；废卡/登记失败也留在槽里，至少能取回
-                if (!WalletService.isVoided(serverPlayer.server, one)) {
-                    WalletService.ensureRegistered(serverPlayer, one);
-                }
-                super.set(one);
-                CurrencyBankService.sendCardList(serverPlayer);
-                return;
-            }
-            super.set(stack);
+            return 100;
         }
     }
 }

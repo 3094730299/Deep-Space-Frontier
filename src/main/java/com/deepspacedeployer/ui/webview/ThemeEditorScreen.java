@@ -721,6 +721,7 @@ public class ThemeEditorScreen extends Screen {
     private static final String[] ACTIONS = {
             "", "close", "switch_page", "page_prev", "page_next",
             "toggle_autosell", "sell_now", "open_transfer", "assemble",
+            "bind_owner", "unbind_owner",
             "pick_target", "post", "confirm", "center", "bind", "rename"
     };
 

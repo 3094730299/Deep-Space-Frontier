@@ -5,7 +5,6 @@ import com.deepspacedeployer.blockentity.MachineKind;
 import com.deepspacedeployer.menu.CurrencyBankMenu;
 import com.deepspacedeployer.menu.MachineMenu;
 import com.deepspacedeployer.menu.TerminalMenu;
-import com.deepspacedeployer.menu.TransferMenu;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.inventory.MenuType;
 import net.neoforged.bus.api.IEventBus;
@@ -32,14 +31,6 @@ public final class ModMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<MachineMenu>> BUYER = register(MachineKind.BUYER);
     public static final DeferredHolder<MenuType<?>, MenuType<MachineMenu>> MARKET = register(MachineKind.MARKET);
 
-    /**
-     * 资金转化界面（商店里的「资金转化」按钮打开）。
-     *
-     * <p>它不是方块自己的菜单，有<b>两张</b>银行卡槽，所以单独注册一个类型；</p>
-     */
-    public static final DeferredHolder<MenuType<?>, MenuType<TransferMenu>> TRANSFER =
-            MENUS.register("transfer", () -> IMenuTypeExtension.create(
-                    (windowId, inventory, data) -> new TransferMenu(windowId, inventory)));
 
     /**
      * 通用终端的界面：6 个卡槽（= 6 家公司）+ 该公司的商店。

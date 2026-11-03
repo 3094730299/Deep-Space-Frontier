@@ -1,0 +1,302 @@
+package com.deepspacedeployer.power;
+
+import com.deepspacedeployer.registry.ModBlockEntities;
+import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.energy.IEnergyStorage;
+import software.bernie.geckolib.animatable.GeoAnimatable;
+import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
+import software.bernie.geckolib.animation.AnimatableManager;
+import software.bernie.geckolib.animation.Animation;
+import software.bernie.geckolib.animation.AnimationController;
+import software.bernie.geckolib.animation.PlayState;
+import software.bernie.geckolib.animation.RawAnimation;
+import software.bernie.geckolib.util.GeckoLibUtil;
+
+/**
+ * 基础电力发动机（Create 动能方块 + FE 电力）。
+ *
+ * <ul>
+ *   <li>转速：初始 16，扳手每档 ±1，范围 0~256</li>
+ *   <li>耗电：{@code fe/t = 400 × speed / 16}（400 = 电动马达 40 FE/t 的 10 倍，线性增加）</li>
+ *   <li>应力：10240 SU（电动马达 1024 的 10 倍）</li>
+ *   <li>没电 → 不输出转速（0 RPM）</li>
+ *   <li>电力只从正面左边那一面输入</li>
+ * </ul>
+ */
+public class ElectricEngineBlockEntity extends GeneratingKineticBlockEntity
+        implements IEnergyStorage, GeoAnimatable {
+
+    private static final RawAnimation START_ANIM =
+            RawAnimation.begin().then("启动", Animation.LoopType.HOLD_ON_LAST_FRAME);
+    private static final RawAnimation STOP_ANIM =
+            RawAnimation.begin().then("停机", Animation.LoopType.HOLD_ON_LAST_FRAME);
+
+    private final AnimatableInstanceCache geoCache = GeckoLibUtil.createInstanceCache(this);
+
+    public static final int MIN_SPEED = 0;
+    public static final int MAX_SPEED = 256;
+    public static final int INITIAL_SPEED = 16;
+
+    /** 16 RPM 时的耗电（电动马达 40 FE/t × 10） */
+    public static final int BASE_FE_PER_TICK = 400;
+    /** 内部缓存（够撑 20 秒满速） */
+    public static final int ENERGY_CAPACITY = 256 * 1000;
+    public static final int MAX_RECEIVE = 20000;
+
+    private int speed = INITIAL_SPEED;
+    private int energy;
+    /** 上一 tick 有没有真的在转（有电 + 有转速） */
+    private boolean running;
+
+    /** 动画状态：0=没通过电（放置时，不播动画）/ 1=运转中 / 2=通过电又断了（播停机） */
+    public static final int ANIM_IDLE = 0;
+    public static final int ANIM_RUNNING = 1;
+    public static final int ANIM_STOPPED = 2;
+    private int animState = ANIM_IDLE;
+
+    /** 扳手反转过的旋转方向 */
+    private boolean reversed;
+
+    public ElectricEngineBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.ELECTRIC_ENGINE.get(), pos, state);
+    }
+
+    public int speed() {
+        return this.speed;
+    }
+
+    /** 改转速：夹到 0~256，并通知 Create 网络重算 */
+    public void setSpeed(int value) {
+        int next = Math.max(MIN_SPEED, Math.min(MAX_SPEED, value));
+        if (next == this.speed) {
+            return;
+        }
+        this.speed = next;
+        this.running = false;          // 下一 tick 重新判定
+        this.updateGeneratedRotation();
+        setChanged();
+        if (level != null && !level.isClientSide) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        }
+    }
+
+    /** 当前转速要吃多少 FE/t（向上取整） */
+    public int fePerTick() {
+        if (this.speed <= 0) {
+            return 0;
+        }
+        return (int) Math.ceil(BASE_FE_PER_TICK * (double) this.speed / INITIAL_SPEED);
+    }
+
+    /** 调试/护目镜用：这一 tick 有没有真的在转 */
+    public boolean isEngineRunning() {
+        return this.running;
+    }
+
+    public int energy() {
+        return this.energy;
+    }
+
+    // ---------------- GeckoLib ----------------
+
+    @Override
+    public void registerControllers(AnimatableManager.ControllerRegistrar controllers) {
+        controllers.add(new AnimationController<>(this, "engine", 0, state -> {
+            if (this.animState == ANIM_RUNNING) {
+                return state.setAndContinue(START_ANIM);
+            }
+            if (this.animState == ANIM_STOPPED) {
+                return state.setAndContinue(STOP_ANIM);
+            }
+            return PlayState.STOP;          // 放置但没通过电：保持默认姿势，不播动画
+        }));
+    }
+
+    @Override
+    public AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
+    }
+
+    @Override
+    public double getTick(Object animatable) {
+        return this.level == null ? 0.0D : this.level.getGameTime();
+    }
+
+    // ---------------- Create 动能 ----------------
+
+    @Override
+    public float getGeneratedSpeed() {
+        if (!this.running) {
+            return 0F;
+        }
+        return this.speed * spinSign() * (this.reversed ? -1F : 1F);
+    }
+
+    /**
+     * 输出方向：朝正半轴（北/东）为 +，朝负半轴（南/西）为 −。
+     *
+     * <p>这样同一根轴上反着放的两台引擎，Create 网络里的转速符号相反，
+     * 连着的机械动力传动杆也就跟着反着转（视觉和动力学一致）。</p>
+     */
+    /** 当前是不是反转状态 */
+    public boolean isReversed() {
+        return this.reversed;
+    }
+
+    /** 扳手右键：翻转旋转方向（不需要改转速，也不会重置动画状态） */
+    public void toggleReversed() {
+        this.reversed = !this.reversed;
+        this.updateGeneratedRotation();
+        setChanged();
+        if (this.level != null && !this.level.isClientSide) {
+            this.level.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 3);
+        }
+    }
+
+    public float spinSign() {
+        Direction facing;
+        try {
+            facing = this.getBlockState().getValue(com.deepspacedeployer.power.ElectricEngineBlock.FACING);
+        } catch (Throwable t) {
+            return 1F;
+        }
+        return facing.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1F : -1F;
+    }
+
+    @Override
+    public float calculateAddedStressCapacity() {
+        // 电动马达 1024 SU × 10
+        return this.speed <= 0 ? 0F : 10240F;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.level == null) {
+            return;
+        }
+        int need = fePerTick();
+        boolean wasRunning = this.running;
+        if (this.speed <= 0) {
+            this.running = false;
+        } else if (need <= 0) {
+            this.running = true;
+        } else if (this.level.isClientSide) {
+            // 客户端只按同步来的状态显示
+        } else {
+            if (this.energy >= need) {
+                this.energy -= need;
+                this.running = true;
+            } else {
+                this.energy = 0;
+                this.running = false;
+            }
+            setChanged();
+        }
+        if (wasRunning != this.running) {
+            this.updateGeneratedRotation();
+            // 动画状态机：第一次通电 → 启动；通电后断电 → 停机；放置（没通过电）保持 0
+            if (this.running) {
+                this.animState = ANIM_RUNNING;
+            } else if (this.animState == ANIM_RUNNING) {
+                this.animState = ANIM_STOPPED;
+            }
+        }
+    }
+
+    // ---------------- 电力（FE） ----------------
+
+    public boolean isEnergySide(Direction side) {
+        if (side == null) {
+            return true;                       // 不确定哪面就一律接受
+        }
+        Direction facing = this.getBlockState().getValue(ElectricEngineBlock.FACING);
+        // 2026-11-03 老板定：除了正面和背面，剩下的面（左右 + 上下）都能接电
+        return side != facing && side != facing.getOpposite();
+    }
+
+    @Override
+    public int receiveEnergy(int toReceive, boolean simulate) {
+        if (toReceive <= 0) {
+            return 0;
+        }
+        int room = ENERGY_CAPACITY - this.energy;
+        int accepted = Math.min(Math.min(toReceive, MAX_RECEIVE), room);
+        if (accepted <= 0) {
+            return 0;
+        }
+        if (!simulate) {
+            this.energy += accepted;
+            setChanged();
+        }
+        return accepted;
+    }
+
+    @Override
+    public int extractEnergy(int toExtract, boolean simulate) {
+        return 0;                     // 只进不出
+    }
+
+    @Override
+    public int getEnergyStored() {
+        return this.energy;
+    }
+
+    @Override
+    public int getMaxEnergyStored() {
+        return ENERGY_CAPACITY;
+    }
+
+    @Override
+    public boolean canExtract() {
+        return false;
+    }
+
+    @Override
+    public boolean canReceive() {
+        return true;
+    }
+
+    /** 给能力注册用：只有那一面才暴露能量接口 */
+    public IEnergyStorage energyStorage(Direction side) {
+        return isEnergySide(side) ? this : null;
+    }
+
+    @Override
+    protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+        super.write(tag, registries, clientPacket);
+        tag.putInt("EngineSpeed", this.speed);
+        tag.putInt("EngineEnergy", this.energy);
+        tag.putBoolean("EngineRunning", this.running);
+        tag.putInt("EngineAnim", this.animState);
+        tag.putBoolean("EngineReversed", this.reversed);
+    }
+
+    @Override
+    protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
+        super.read(tag, registries, clientPacket);
+        this.speed = Math.max(MIN_SPEED, Math.min(MAX_SPEED,
+                tag.contains("EngineSpeed") ? tag.getInt("EngineSpeed") : INITIAL_SPEED));
+        this.energy = Math.max(0, Math.min(ENERGY_CAPACITY,
+                tag.contains("EngineEnergy") ? tag.getInt("EngineEnergy") : 0));
+        this.running = tag.getBoolean("EngineRunning");
+        this.animState = tag.getInt("EngineAnim");
+        this.reversed = tag.getBoolean("EngineReversed");
+    }
+
+    /** 能力注册时用得到：别让编译器抱怨没被引用的常量 */
+    public static int capacity() {
+        return ENERGY_CAPACITY;
+    }
+
+    /** 能力注册用的类型引用（避免 ModCapabilities 里再 import 一遍） */
+    public static net.neoforged.neoforge.capabilities.BlockCapability<IEnergyStorage, Direction> capability() {
+        return Capabilities.EnergyStorage.BLOCK;
+    }
+}
