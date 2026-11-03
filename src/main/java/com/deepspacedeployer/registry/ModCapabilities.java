@@ -28,9 +28,7 @@ public final class ModCapabilities {
                 (blockEntity, side) -> blockEntity.rods());
         // 核燃料棒存储仓：Mekanism 热量（六面都提供，按相邻面传热）
         if (net.neoforged.fml.ModList.get().isLoaded("mekanism")) {
-            event.registerBlockEntity(mekanism.common.capabilities.Capabilities.HEAT,
-                    ModBlockEntities.NUCLEAR_FUEL_STORAGE.get(),
-                    (blockEntity, side) -> blockEntity.heatHandler());
+            com.deepspacedeployer.nuclear.NuclearHeatCompat.register(event);
         }
         DeepSpaceDeployer.LOGGER.debug("[深空铸造体] 物品能力已注册");
     }

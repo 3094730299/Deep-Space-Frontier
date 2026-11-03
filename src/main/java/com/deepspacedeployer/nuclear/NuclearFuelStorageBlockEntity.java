@@ -38,8 +38,8 @@ public class NuclearFuelStorageBlockEntity extends KineticBlockEntity
         return shouldGenerate() ? HEAT_KELVIN : AMBIENT_KELVIN;
     }
 
-    /** 给能力注册用：任意面都给同一个热量接口（相邻面传热由 Mek 自己判断） */
-    public mekanism.api.heat.IHeatHandler heatHandler() {
+    /** 给 Mekanism 兼容类用；返回 Object 是为了不在本类签名里出现 Mekanism 类型 */
+    public Object heatHandler() {
         return new NuclearHeatHandler(this::currentTemperature, AMBIENT_KELVIN);
     }
 
