@@ -23,6 +23,9 @@ public final class ModCapabilities {
         // 核燃料棒存储仓：FE 电力（正面不导出，其余五面可接）
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.NUCLEAR_FUEL_STORAGE.get(),
                 (blockEntity, side) -> blockEntity.energyStorage(side));
+        // 核燃料棒存储仓的 6 个燃料槽（漏斗/机械手可进出）
+        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntities.NUCLEAR_FUEL_STORAGE.get(),
+                (blockEntity, side) -> blockEntity.rods());
         DeepSpaceDeployer.LOGGER.debug("[深空铸造体] 物品能力已注册");
     }
 

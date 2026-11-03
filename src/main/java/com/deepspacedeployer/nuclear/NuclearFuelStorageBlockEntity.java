@@ -6,7 +6,9 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.core.Direction;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
@@ -27,8 +29,74 @@ public class NuclearFuelStorageBlockEntity extends BlockEntity {
 
     private long energy;
 
+    /** 6 个燃料槽（只收核燃料棒） */
+    private final ItemStackHandler rods = new ItemStackHandler(SLOT_COUNT) {
+        @Override
+        public boolean isItemValid(int slot, ItemStack stack) {
+            return stack.is(com.deepspacedeployer.registry.ModItems.FUEL_ROD.get());
+        }
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            NuclearFuelStorageBlockEntity.this.setChanged();
+        }
+    };
+
     public NuclearFuelStorageBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.NUCLEAR_FUEL_STORAGE.get(), pos, state);
+    }
+
+    public ItemStackHandler rods() {
+        return this.rods;
+    }
+
+    /** 当前是否应该发电：缓存没满就发（M6 会再叠加"传动杆要转"的条件） */
+    public boolean shouldGenerate() {
+        return this.energy < ENERGY_CAPACITY;
+    }
+
+    /**
+     * 每 tick 结算：发电的棒扣总发电量，不发电的棒扣寿命；任一归零 → 变成棒壳。
+     */
+    public void serverTick() {
+        if (this.level == null || this.level.isClientSide) {
+            return;
+        }
+        boolean generating = shouldGenerate();
+        long produced = 0L;
+        boolean changed = false;
+        for (int i = 0; i < this.rods.getSlots(); i++) {
+            ItemStack stack = this.rods.getStackInSlot(i);
+            if (stack.isEmpty()
+                    || !stack.is(com.deepspacedeployer.registry.ModItems.FUEL_ROD.get())) {
+                continue;
+            }
+            long total = stack.getOrDefault(NuclearComponents.FUEL_TOTAL.get(), ROD_TOTAL_FE);
+            int life = stack.getOrDefault(NuclearComponents.FUEL_LIFE.get(), ROD_LIFETIME_TICKS);
+            long room = ENERGY_CAPACITY - this.energy - produced;
+            if (generating && room > 0) {
+                long gain = Math.min(FE_PER_ROD_PER_TICK, room);
+                total -= gain;
+                produced += gain;
+            } else {
+                life--;
+            }
+            if (total <= 0L || life <= 0) {
+                this.rods.setStackInSlot(i,
+                        new ItemStack(com.deepspacedeployer.registry.ModItems.FUEL_ROD_SHELL.get()));
+            } else {
+                stack.set(NuclearComponents.FUEL_TOTAL.get(), total);
+                stack.set(NuclearComponents.FUEL_LIFE.get(), life);
+            }
+            changed = true;
+        }
+        if (produced > 0) {
+            this.energy = Math.min(ENERGY_CAPACITY, this.energy + produced);
+            changed = true;
+        }
+        if (changed) {
+            setChanged();
+        }
     }
 
     public long energy() {
@@ -124,11 +192,15 @@ public class NuclearFuelStorageBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putLong("Energy", this.energy);
+        tag.put("Rods", this.rods.serializeNBT(registries));
     }
 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         this.energy = tag.getLong("Energy");
+        if (tag.contains("Rods")) {
+            this.rods.deserializeNBT(registries, tag.getCompound("Rods"));
+        }
     }
 }
