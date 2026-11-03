@@ -31,11 +31,14 @@ public final class ModPayloads {
      * 23 收购投送机改成有主机器：菜单数据槽 16 → 17（新增归属状态），
      *       收购机不再走银行卡（卡槽停用），卖出的钱进玩家账户。</p>
      */
-    public static final String VERSION = "24";
+    public static final String VERSION = "25";
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(VERSION);
         // 客户端 → 服务端
+        registrar.playToServer(com.deepspacedeployer.nuclear.NuclearTogglePayload.TYPE,
+                com.deepspacedeployer.nuclear.NuclearTogglePayload.CODEC,
+                com.deepspacedeployer.nuclear.NuclearTogglePayload::handle);
         registrar.playToServer(CurrencyBankPayload.TYPE, CurrencyBankPayload.STREAM_CODEC, CurrencyBankPayload::handle);
         registrar.playToServer(ShopEditPayload.TYPE, ShopEditPayload.STREAM_CODEC, ShopEditPayload::handle);
         registrar.playToServer(SetAssemblyTargetPayload.TYPE, SetAssemblyTargetPayload.STREAM_CODEC,

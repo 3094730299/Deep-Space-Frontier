@@ -17,7 +17,9 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
  * <p>数值照《核燃料棒存储仓-实施文档》：6 个燃料槽、缓存 1152 亿 FE（long）。
  * M2 接 FE 能力、M3 双进度条、M4 发电结算、M5 热量、M6 传动杆、M7 UI。</p>
  */
-public class NuclearFuelStorageBlockEntity extends KineticBlockEntity {
+public class NuclearFuelStorageBlockEntity extends KineticBlockEntity
+        implements net.minecraft.world.inventory.ContainerData,
+                   net.minecraft.world.MenuProvider {
 
     public static final int SLOT_COUNT = 6;
     public static final long ENERGY_CAPACITY = 115_200_000_000L;
@@ -42,6 +44,8 @@ public class NuclearFuelStorageBlockEntity extends KineticBlockEntity {
     }
 
     private long energy;
+    /** 界面开关：关掉就不发电 */
+    private boolean enabled = true;
 
     /** 6 个燃料槽（只收核燃料棒） */
     private final ItemStackHandler rods = new ItemStackHandler(SLOT_COUNT) {
@@ -60,13 +64,23 @@ public class NuclearFuelStorageBlockEntity extends KineticBlockEntity {
         super(ModBlockEntities.NUCLEAR_FUEL_STORAGE.get(), pos, state);
     }
 
+    public boolean enabled() {
+        return this.enabled;
+    }
+
+    public void toggleEnabled() {
+        this.enabled = !this.enabled;
+        setChanged();
+    }
+
     public ItemStackHandler rods() {
         return this.rods;
     }
 
     /** 当前是否应该发电：传动杆在转 + 付得起维持耗电 + 缓存没满 */
     public boolean shouldGenerate() {
-        return Math.abs(this.getSpeed()) > 0.01F
+        return this.enabled
+                && Math.abs(this.getSpeed()) > 0.01F
                 && this.energy >= IDLE_FE_PER_TICK
                 && this.energy < ENERGY_CAPACITY;
     }
@@ -220,10 +234,60 @@ public class NuclearFuelStorageBlockEntity extends KineticBlockEntity {
         };
     }
 
+    // ---------------- 界面数据（6 个 int 槽） ----------------
+
+    @Override
+    public int getCount() {
+        return 6;
+    }
+
+    @Override
+    public int get(int index) {
+        return switch (index) {
+            case 0 -> (int) (this.energy & 0xFFFFFFFFL);
+            case 1 -> (int) (this.energy >>> 32);
+            case 2 -> this.enabled ? 1 : 0;
+            case 3 -> activeRods();
+            case 4 -> (int) (Math.abs(this.getSpeed()) * 100.0F);
+            case 5 -> shouldGenerate() ? 1 : 0;
+            default -> 0;
+        };
+    }
+
+    @Override
+    public void set(int index, int value) {
+        // 服务端权威，客户端只读
+    }
+
+    public int activeRods() {
+        int count = 0;
+        for (int i = 0; i < this.rods.getSlots(); i++) {
+            if (!this.rods.getStackInSlot(i).isEmpty()) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    // ---------------- 菜单 ----------------
+
+    @Override
+    public net.minecraft.network.chat.Component getDisplayName() {
+        return net.minecraft.network.chat.Component.translatable("block.deepspacedeployer.nuclear_fuel_storage");
+    }
+
+    @Override
+    public net.minecraft.world.inventory.AbstractContainerMenu createMenu(
+            int id, net.minecraft.world.entity.player.Inventory inventory,
+            net.minecraft.world.entity.player.Player player) {
+        return new NuclearFuelStorageMenu(id, inventory, this);
+    }
+
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
         tag.putLong("Energy", this.energy);
+        tag.putBoolean("Enabled", this.enabled);
         tag.put("Rods", this.rods.serializeNBT(registries));
     }
 
@@ -231,6 +295,7 @@ public class NuclearFuelStorageBlockEntity extends KineticBlockEntity {
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
         this.energy = tag.getLong("Energy");
+        this.enabled = !tag.contains("Enabled") || tag.getBoolean("Enabled");
         if (tag.contains("Rods")) {
             this.rods.deserializeNBT(registries, tag.getCompound("Rods"));
         }

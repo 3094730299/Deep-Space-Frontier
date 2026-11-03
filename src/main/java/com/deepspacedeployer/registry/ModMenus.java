@@ -31,6 +31,11 @@ public final class ModMenus {
     public static final DeferredHolder<MenuType<?>, MenuType<MachineMenu>> BUYER = register(MachineKind.BUYER);
     public static final DeferredHolder<MenuType<?>, MenuType<MachineMenu>> MARKET = register(MachineKind.MARKET);
 
+    /** 核燃料棒存储仓：6 槽 + 电力条 + 开关 */
+    public static final DeferredHolder<MenuType<?>, MenuType<com.deepspacedeployer.nuclear.NuclearFuelStorageMenu>>
+            NUCLEAR_FUEL_STORAGE = MENUS.register("nuclear_fuel_storage",
+            () -> IMenuTypeExtension.create(com.deepspacedeployer.nuclear.NuclearFuelStorageMenu::new));
+
 
     /**
      * 通用终端的界面：6 个卡槽（= 6 家公司）+ 该公司的商店。

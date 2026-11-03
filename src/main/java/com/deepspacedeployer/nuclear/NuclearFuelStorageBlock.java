@@ -100,6 +100,20 @@ public class NuclearFuelStorageBlock extends Block implements EntityBlock, IRota
         };
     }
 
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state,
+                                                                   net.minecraft.world.level.Level level,
+                                                                   BlockPos pos,
+                                                                   net.minecraft.world.entity.player.Player player,
+                                                                   net.minecraft.world.phys.BlockHitResult hit) {
+        if (!level.isClientSide
+                && level.getBlockEntity(pos) instanceof NuclearFuelStorageBlockEntity storage
+                && player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            serverPlayer.openMenu(storage, pos);
+        }
+        return net.minecraft.world.InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     @Nullable
     @Override
     public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {

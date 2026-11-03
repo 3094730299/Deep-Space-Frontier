@@ -193,6 +193,7 @@ public final class ClientSetup {
         event.register(com.deepspacedeployer.registry.ModMenus.ACID_HARVESTER.get(),
                 com.deepspacedeployer.client.AcidHarvesterScreen::new);
 
+        event.register(ModMenus.NUCLEAR_FUEL_STORAGE.get(), NuclearFuelStorageScreen::new);
         event.register(ModMenus.TERMINAL.get(), MachineScreen::new);
         event.register(ModMenus.CORE.get(), MachineScreen::new);
         event.register(ModMenus.MODULE_PRINTER.get(), MachineScreen::new);
