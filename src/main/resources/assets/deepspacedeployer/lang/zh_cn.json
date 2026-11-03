@@ -753,5 +753,9 @@
   "impact_drill.selftest.failed": "自检未过（%s 秒）：下面是没有过的那几项",
   "impact_drill.selftest.player_only": "自检要由玩家在附近发起",
   "impact_drill.selftest.no_core": "附近 24 格内没有舰体核心：看着它，或坐到控制椅上",
-  "impact_drill.selftest.not_armed": "核心没启动：先右键启动它再自检（没启动的核心不给船任何指令）"
+  "impact_drill.selftest.not_armed": "核心没启动：先右键启动它再自检（没启动的核心不给船任何指令）",
+  "block.deepspacedeployer.nuclear_fuel_storage": "核燃料棒存储仓",
+  "item.deepspacedeployer.fuel_rod": "核燃料棒",
+  "item.deepspacedeployer.fuel_rod_shell": "核燃料棒壳",
+  "item.deepspacedeployer.nuclear_fuel": "核燃料"
 }

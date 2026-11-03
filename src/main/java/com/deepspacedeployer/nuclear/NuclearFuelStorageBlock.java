@@ -1,0 +1,59 @@
+package com.deepspacedeployer.nuclear;
+
+import com.mojang.serialization.MapCodec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import org.jetbrains.annotations.Nullable;
+
+/**
+ * 核燃料棒存储仓：1 格方块，正面朝玩家。
+ *
+ * <ul>
+ *   <li>正面：不可导出电力；其余五面可接电线（M2 里注册 FE 能力时按面过滤）</li>
+ *   <li>左右两侧：可接 Create 传动杆（M6）</li>
+ *   <li>内部 6 个燃料槽 + long 电力缓存（M2/M3）</li>
+ * </ul>
+ */
+public class NuclearFuelStorageBlock extends Block implements EntityBlock {
+
+    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    public static final MapCodec<NuclearFuelStorageBlock> CODEC =
+            simpleCodec(NuclearFuelStorageBlock::new);
+
+    public NuclearFuelStorageBlock(Properties properties) {
+        super(properties);
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
+    }
+
+    @Override
+    protected MapCodec<? extends Block> codec() {
+        return CODEC;
+    }
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING);
+    }
+
+    /** 放置时正面朝玩家 */
+    @Nullable
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return this.defaultBlockState()
+                .setValue(FACING, context.getHorizontalDirection().getOpposite());
+    }
+
+    @Nullable
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new NuclearFuelStorageBlockEntity(pos, state);
+    }
+}

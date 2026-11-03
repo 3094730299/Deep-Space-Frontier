@@ -20,6 +20,9 @@ public final class ModCapabilities {
         // 基础电力发动机：只从"正面左边"那一面接 FE
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.ELECTRIC_ENGINE.get(),
                 (blockEntity, side) -> blockEntity.energyStorage(side));
+        // 核燃料棒存储仓：FE 电力（正面不导出，其余五面可接）
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.NUCLEAR_FUEL_STORAGE.get(),
+                (blockEntity, side) -> blockEntity.energyStorage(side));
         DeepSpaceDeployer.LOGGER.debug("[深空铸造体] 物品能力已注册");
     }
 

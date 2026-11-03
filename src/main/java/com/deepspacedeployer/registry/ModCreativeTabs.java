@@ -48,6 +48,11 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.UNIVERSAL_TERMINAL.get());
                         // 精构仪：装饰方块（老板 2026-10-19 新建模，暂时只当摆设）
                         output.accept(ModItems.PRECISION_FABRICATOR.get());
+                        // 核燃料棒存储仓（2026-11-04）
+                        output.accept(ModItems.NUCLEAR_FUEL_STORAGE.get());
+                        output.accept(ModItems.FUEL_ROD.get());
+                        output.accept(ModItems.FUEL_ROD_SHELL.get());
+                        output.accept(ModItems.NUCLEAR_FUEL.get());
                         // 基础电力发动机（2026-11-03）
                         output.accept(ModItems.ELECTRIC_ENGINE.get());
                         // 深空货币银行：全局功能方块（无公司、无等级）

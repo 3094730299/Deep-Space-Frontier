@@ -753,5 +753,9 @@
   "impact_drill.selftest.failed": "Self test did not pass (%s s): the ones it was still waiting for",
   "impact_drill.selftest.player_only": "The self test has to be asked for by a player nearby",
   "impact_drill.selftest.no_core": "No hull core within 24 blocks: look at one, or sit at its control seat",
-  "impact_drill.selftest.not_armed": "The core is not armed: right-click it to arm it first (an unarmed core orders nothing)"
+  "impact_drill.selftest.not_armed": "The core is not armed: right-click it to arm it first (an unarmed core orders nothing)",
+  "block.deepspacedeployer.nuclear_fuel_storage": "Nuclear Fuel Rod Storage",
+  "item.deepspacedeployer.fuel_rod": "Nuclear Fuel Rod",
+  "item.deepspacedeployer.fuel_rod_shell": "Fuel Rod Shell",
+  "item.deepspacedeployer.nuclear_fuel": "Nuclear Fuel"
 }

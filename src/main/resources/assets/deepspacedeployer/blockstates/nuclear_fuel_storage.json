@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "deepspacedeployer:block/nuclear_fuel_storage"
+    },
+    "facing=east": {
+      "model": "deepspacedeployer:block/nuclear_fuel_storage",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "deepspacedeployer:block/nuclear_fuel_storage",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "deepspacedeployer:block/nuclear_fuel_storage",
+      "y": 270
+    }
+  }
+}
