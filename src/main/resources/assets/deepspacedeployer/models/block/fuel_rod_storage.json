@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "deepspacedeployer:block/fuel_rod_storage_side",
+    "down": "deepspacedeployer:block/fuel_rod_storage_bottom",
+    "up": "deepspacedeployer:block/fuel_rod_storage_top",
+    "north": "deepspacedeployer:block/fuel_rod_storage_front",
+    "south": "deepspacedeployer:block/fuel_rod_storage_back",
+    "west": "deepspacedeployer:block/fuel_rod_storage_side",
+    "east": "deepspacedeployer:block/fuel_rod_storage_side"
+  }
+}

@@ -167,16 +167,6 @@ public final class ModBlocks {
     private ModBlocks() {
     }
     /** 酸蚀采集器：Create 应力驱动，挖坑里的酸蚀沉积物 */
-    /** 核燃料棒存储仓（6 槽 + 1152 亿 FE 缓存，M1 骨架） */
-    public static final DeferredHolder<Block, com.deepspacedeployer.nuclear.NuclearFuelStorageBlock>
-            NUCLEAR_FUEL_STORAGE = BLOCKS.register("nuclear_fuel_storage",
-            () -> new com.deepspacedeployer.nuclear.NuclearFuelStorageBlock(
-                    Block.Properties.of()
-                            .mapColor(net.minecraft.world.level.material.MapColor.METAL)
-                            .strength(5.0F)
-                            .requiresCorrectToolForDrops()
-                            .noOcclusion()));
-
     /** 基础电力发动机（Create 动能方块 + FE） */
     public static final DeferredHolder<Block, com.deepspacedeployer.power.ElectricEngineBlock> ELECTRIC_ENGINE =
             BLOCKS.register("electric_engine", () -> new com.deepspacedeployer.power.ElectricEngineBlock(

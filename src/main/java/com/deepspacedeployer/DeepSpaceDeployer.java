@@ -41,7 +41,7 @@ public class DeepSpaceDeployer {
         // ---- 注册（顺序无所谓，但都要挂在 mod 事件总线上）----
         // 合并进来的冲击钻模块（方块/物品/方块实体/实体/数据组件全部在它自己的 DeferredRegister 里）
         com.deepspacedeployer.impact.ImpactDrillModule.init(modEventBus);
-        com.deepspacedeployer.nuclear.NuclearComponents.register(modEventBus);
+        com.deepspacedeployer.nuclear.NuclearStorageModule.init(modEventBus, modContainer);
         ModBlocks.register(modEventBus);
         ModItems.register(modEventBus);
         com.deepspacedeployer.registry.ModDataComponents.register(modEventBus);

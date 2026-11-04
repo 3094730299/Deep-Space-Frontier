@@ -60,12 +60,6 @@ public final class ModBlockEntities {
 
 
     /** 酸蚀采集器 */
-    /** 核燃料棒存储仓 */
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.deepspacedeployer.nuclear.NuclearFuelStorageBlockEntity>>
-            NUCLEAR_FUEL_STORAGE = BLOCK_ENTITIES.register("nuclear_fuel_storage", () -> BlockEntityType.Builder.of(
-                    com.deepspacedeployer.nuclear.NuclearFuelStorageBlockEntity::new,
-                    ModBlocks.NUCLEAR_FUEL_STORAGE.get()).build(null));
-
     /** 基础电力发动机 */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.deepspacedeployer.power.ElectricEngineBlockEntity>>
             ELECTRIC_ENGINE = BLOCK_ENTITIES.register("electric_engine", () -> BlockEntityType.Builder.of(

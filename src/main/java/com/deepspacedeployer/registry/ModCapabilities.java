@@ -20,16 +20,7 @@ public final class ModCapabilities {
         // 基础电力发动机：只从"正面左边"那一面接 FE
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.ELECTRIC_ENGINE.get(),
                 (blockEntity, side) -> blockEntity.energyStorage(side));
-        // 核燃料棒存储仓：FE 电力（正面不导出，其余五面可接）
-        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.NUCLEAR_FUEL_STORAGE.get(),
-                (blockEntity, side) -> blockEntity.energyStorage(side));
-        // 核燃料棒存储仓的 6 个燃料槽（漏斗/机械手可进出）
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, ModBlockEntities.NUCLEAR_FUEL_STORAGE.get(),
-                (blockEntity, side) -> blockEntity.rods());
         // 核燃料棒存储仓：Mekanism 热量（六面都提供，按相邻面传热）
-        if (net.neoforged.fml.ModList.get().isLoaded("mekanism")) {
-            com.deepspacedeployer.nuclear.NuclearHeatCompat.register(event);
-        }
         DeepSpaceDeployer.LOGGER.debug("[深空铸造体] 物品能力已注册");
     }
 

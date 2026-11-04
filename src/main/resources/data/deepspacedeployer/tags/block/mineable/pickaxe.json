@@ -34,6 +34,7 @@
     "deepspacedeployer:sawmill_engine_medium",
     "deepspacedeployer:sawmill_engine_small",
     "deepspacedeployer:short_drill_bit",
-    "deepspacedeployer:nuclear_fuel_storage"
+    "deepspacedeployer:nuclear_fuel_storage",
+    "deepspacedeployer:fuel_rod_storage"
   ]
 }

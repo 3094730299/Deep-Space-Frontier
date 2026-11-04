@@ -319,23 +319,6 @@ public final class ModItems {
             ITEMS.register("acid_sediment_dust", () -> new Item(new Item.Properties()));
 
     /** 酸蚀采集器（方块物品） */
-    /** 核燃料棒存储仓方块物品 */
-    public static final DeferredHolder<Item, BlockItem> NUCLEAR_FUEL_STORAGE =
-            ITEMS.register("nuclear_fuel_storage",
-                    () -> new BlockItem(ModBlocks.NUCLEAR_FUEL_STORAGE.get(), new Item.Properties()));
-
-    /** 核燃料棒（燃料，有双进度条，M3 加组件） */
-    public static final DeferredHolder<Item, Item> FUEL_ROD =
-            ITEMS.register("fuel_rod", () -> new Item(new Item.Properties().stacksTo(1)));
-
-    /** 核燃料棒壳（任一进度条归零后的残留物） */
-    public static final DeferredHolder<Item, Item> FUEL_ROD_SHELL =
-            ITEMS.register("fuel_rod_shell", () -> new Item(new Item.Properties()));
-
-    /** 核燃料（重造核燃料棒的材料） */
-    public static final DeferredHolder<Item, Item> NUCLEAR_FUEL =
-            ITEMS.register("nuclear_fuel", () -> new Item(new Item.Properties()));
-
     /** 基础电力发动机 */
     public static final DeferredHolder<Item, com.deepspacedeployer.item.ElectricEngineItem> ELECTRIC_ENGINE =
             ITEMS.register("electric_engine",

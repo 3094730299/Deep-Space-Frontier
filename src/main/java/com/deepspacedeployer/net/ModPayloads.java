@@ -36,9 +36,6 @@ public final class ModPayloads {
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(VERSION);
         // 客户端 → 服务端
-        registrar.playToServer(com.deepspacedeployer.nuclear.NuclearTogglePayload.TYPE,
-                com.deepspacedeployer.nuclear.NuclearTogglePayload.CODEC,
-                com.deepspacedeployer.nuclear.NuclearTogglePayload::handle);
         registrar.playToServer(CurrencyBankPayload.TYPE, CurrencyBankPayload.STREAM_CODEC, CurrencyBankPayload::handle);
         registrar.playToServer(ShopEditPayload.TYPE, ShopEditPayload.STREAM_CODEC, ShopEditPayload::handle);
         registrar.playToServer(SetAssemblyTargetPayload.TYPE, SetAssemblyTargetPayload.STREAM_CODEC,

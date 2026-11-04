@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "deepspacedeployer:block/fuel_rod_storage"
+    },
+    "facing=east": {
+      "model": "deepspacedeployer:block/fuel_rod_storage",
+      "y": 90,
+      "uvlock": true
+    },
+    "facing=south": {
+      "model": "deepspacedeployer:block/fuel_rod_storage",
+      "y": 180,
+      "uvlock": true
+    },
+    "facing=west": {
+      "model": "deepspacedeployer:block/fuel_rod_storage",
+      "y": 270,
+      "uvlock": true
+    }
+  }
+}
