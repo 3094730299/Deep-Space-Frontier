@@ -54,7 +54,7 @@ public class ControlSeatBlockEntity extends BlockEntity {
         }
         if (core == null) {
             player.displayClientMessage(
-                    net.minecraft.network.chat.Component.translatable("impact_drill.seat.no_core")
+                    net.minecraft.network.chat.Component.translatable("deepspacedeployer.seat.no_core")
                             .withStyle(net.minecraft.ChatFormatting.RED), false);
         }
     }
@@ -80,12 +80,12 @@ public class ControlSeatBlockEntity extends BlockEntity {
         if (!(level.getBlockEntity(seatPos) instanceof ControlSeatBlockEntity seat)
                 || !(level.getBlockEntity(corePos) instanceof HullCoreBlockEntity)) {
             player.displayClientMessage(
-                    net.minecraft.network.chat.Component.translatable("impact_drill.connector.gone"), true);
+                    net.minecraft.network.chat.Component.translatable("deepspacedeployer.connector.gone"), true);
             return false;
         }
         if (seatPos.distSqr(corePos) > HullCoreBlockEntity.MAX_LENGTH * HullCoreBlockEntity.MAX_LENGTH) {
             player.displayClientMessage(
-                    net.minecraft.network.chat.Component.translatable("impact_drill.connector.too_far"), true);
+                    net.minecraft.network.chat.Component.translatable("deepspacedeployer.connector.too_far"), true);
             return false;
         }
         seat.setCore(corePos);

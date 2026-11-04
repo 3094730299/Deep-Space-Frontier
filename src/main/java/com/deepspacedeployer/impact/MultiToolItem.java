@@ -74,7 +74,7 @@ public class MultiToolItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip,
                                TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        tooltip.add(Component.translatable("impact_drill.hint.multi_tool").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("impact_drill.hint.multi_tool_2").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("deepspacedeployer.hint.multi_tool").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("deepspacedeployer.hint.multi_tool_2").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

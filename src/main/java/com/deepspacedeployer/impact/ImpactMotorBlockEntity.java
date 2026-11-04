@@ -467,17 +467,17 @@ public class ImpactMotorBlockEntity extends BlockBreakingKineticBlockEntity {
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         super.addToGoggleTooltip(tooltip, isPlayerSneaking);
         MotorTier tier = getTier();
-        tooltip.add(Component.translatable("impact_drill.goggles.rating",
+        tooltip.add(Component.translatable("deepspacedeployer.goggles.rating",
                         (int) tier.ratedSpeed(), (int) tier.stressAtRatedSpeed())
                 .withStyle(ChatFormatting.GRAY));
         if (installedBit.isEmpty()) {
-            tooltip.add(Component.translatable("impact_drill.goggles.no_bit").withStyle(ChatFormatting.RED));
+            tooltip.add(Component.translatable("deepspacedeployer.goggles.no_bit").withStyle(ChatFormatting.RED));
         } else {
             tooltip.add(installedBit.getHoverName().copy().withStyle(ChatFormatting.GREEN));
         }
         if (tank != null) {
             FluidStack fluid = tank.getPrimaryHandler().getFluidInTank(0);
-            tooltip.add(Component.translatable("impact_drill.goggles.fluid",
+            tooltip.add(Component.translatable("deepspacedeployer.goggles.fluid",
                             fluid.getAmount(), TANK_CAPACITY)
                     .withStyle(fluid.isEmpty() ? ChatFormatting.RED : ChatFormatting.AQUA));
         }

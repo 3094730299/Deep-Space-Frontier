@@ -47,7 +47,7 @@ public final class NeutrinoPayloads {
         for (ItemStack stack : new ItemStack[]{player.getMainHandItem(), player.getOffhandItem()}) {
             if (stack.getItem() instanceof NeutrinoConnectorItem) {
                 NeutrinoConnectorItem.setMode(stack, mode);
-                player.displayClientMessage(Component.translatable("impact_drill.connector.mode",
+                player.displayClientMessage(Component.translatable("deepspacedeployer.connector.mode",
                         NeutrinoConnectorItem.modeName(mode)), true);
                 return true;
             }

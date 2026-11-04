@@ -342,23 +342,23 @@ public class SawmillEngineBlockEntity extends KineticBlockEntity {
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         super.addToGoggleTooltip(tooltip, isPlayerSneaking);
         MotorTier tier = getTier();
-        tooltip.add(Component.translatable("impact_drill.goggles.rating",
+        tooltip.add(Component.translatable("deepspacedeployer.goggles.rating",
                         (int) tier.ratedSpeed(), (int) tier.stressAtRatedSpeed())
                 .withStyle(ChatFormatting.GRAY));
         if (installedBlade.isEmpty()) {
-            tooltip.add(Component.translatable("impact_drill.goggles.no_blade").withStyle(ChatFormatting.RED));
+            tooltip.add(Component.translatable("deepspacedeployer.goggles.no_blade").withStyle(ChatFormatting.RED));
             return true;
         }
         tooltip.add(installedBlade.getHoverName().copy().withStyle(ChatFormatting.GREEN));
-        tooltip.add(Component.translatable("impact_drill.goggles.saw_reach",
+        tooltip.add(Component.translatable("deepspacedeployer.goggles.saw_reach",
                         String.format(java.util.Locale.ROOT, "%.1f", bladeRadius()))
                 .withStyle(ChatFormatting.GRAY));
         int size = engineSize();
-        tooltip.add(Component.translatable("impact_drill.goggles.saw_time",
+        tooltip.add(Component.translatable("deepspacedeployer.goggles.saw_time",
                         String.format(java.util.Locale.ROOT, "%.2f",
                                 SawmillTuning.SECONDS_PER_BITE[size] / efficiency()))
                 .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("impact_drill.goggles.saw_damage",
+        tooltip.add(Component.translatable("deepspacedeployer.goggles.saw_damage",
                         String.format(java.util.Locale.ROOT, "%.1f",
                                 SawmillTuning.DAMAGE_PER_SECOND[size] * efficiency()))
                 .withStyle(ChatFormatting.GRAY));

@@ -50,9 +50,9 @@ public class AttitudeStabilizerScreen extends Screen {
     /** Spelled out whole, so that a checker can hold the keys against the language files. */
     private static String presetKey(int which) {
         return switch (which) {
-            case 0 -> "impact_drill.tune.preset_weak";
-            case 1 -> "impact_drill.tune.preset_medium";
-            default -> "impact_drill.tune.preset_strong";
+            case 0 -> "deepspacedeployer.tune.preset_weak";
+            case 1 -> "deepspacedeployer.tune.preset_medium";
+            default -> "deepspacedeployer.tune.preset_strong";
         };
     }
 
@@ -62,7 +62,7 @@ public class AttitudeStabilizerScreen extends Screen {
     private static final int MODE_WIDTH = 120;
 
     public AttitudeStabilizerScreen(HullCoreBlockEntity core) {
-        super(Component.translatable("impact_drill.tune.stabilizer"));
+        super(Component.translatable("deepspacedeployer.tune.stabilizer"));
         this.core = core;
     }
 
@@ -74,10 +74,10 @@ public class AttitudeStabilizerScreen extends Screen {
     /** The same mode names the core's screen cycles through. */
     private static String modeKey(int mode) {
         return switch (mode) {
-            case FlightControl.ATTITUDE_OFF -> "impact_drill.tune.attitude_off";
-            case FlightControl.ATTITUDE_DAMP -> "impact_drill.tune.attitude_damp";
-            case FlightControl.ATTITUDE_HOLD -> "impact_drill.tune.attitude_hold";
-            default -> "impact_drill.tune.attitude_level";
+            case FlightControl.ATTITUDE_OFF -> "deepspacedeployer.tune.attitude_off";
+            case FlightControl.ATTITUDE_DAMP -> "deepspacedeployer.tune.attitude_damp";
+            case FlightControl.ATTITUDE_HOLD -> "deepspacedeployer.tune.attitude_hold";
+            default -> "deepspacedeployer.tune.attitude_level";
         };
     }
 
@@ -108,7 +108,7 @@ public class AttitudeStabilizerScreen extends Screen {
                             button -> applyPreset(which))
                     .bounds(centre - 156 + i * 106, presetY, 100, 18).build());
         }
-        back = addRenderableWidget(Button.builder(Component.translatable("impact_drill.tune.back"),
+        back = addRenderableWidget(Button.builder(Component.translatable("deepspacedeployer.tune.back"),
                         button -> onClose())
                 .bounds(centre - 50, presetY + ROW_HEIGHT + 2, 100, 18).build());
     }
@@ -144,17 +144,17 @@ public class AttitudeStabilizerScreen extends Screen {
         super.render(graphics, mouseX, mouseY, partialTick);
         int centre = width / 2;
         graphics.drawCenteredString(font, title, centre, back.getY() - 3 * ROW_HEIGHT - 24, 0xFFFFFF);
-        label(graphics, "impact_drill.tune.attitude_mode", mode.getY() + 5);
-        label(graphics, "impact_drill.tune.attitude_kp", down[0].getY() + 5);
-        label(graphics, "impact_drill.tune.attitude_kd", down[1].getY() + 5);
+        label(graphics, "deepspacedeployer.tune.attitude_mode", mode.getY() + 5);
+        label(graphics, "deepspacedeployer.tune.attitude_kp", down[0].getY() + 5);
+        label(graphics, "deepspacedeployer.tune.attitude_kd", down[1].getY() + 5);
         graphics.drawCenteredString(font, HullCoreScreen.value(core.tune(FlightControl.TUNE_ATTITUDE_KP)),
                 centre - VALUE_WIDTH / 2 - 26, down[0].getY() + 5, 0xE0B362);
         graphics.drawCenteredString(font, HullCoreScreen.value(core.tune(FlightControl.TUNE_ATTITUDE_KD)),
                 centre - VALUE_WIDTH / 2 - 26, down[1].getY() + 5, 0xE0B362);
         int hintY = back.getY() + 24;
-        graphics.drawCenteredString(font, Component.translatable("impact_drill.tune.stabilizer_hint_1"),
+        graphics.drawCenteredString(font, Component.translatable("deepspacedeployer.tune.stabilizer_hint_1"),
                 centre, hintY, 0x808080);
-        graphics.drawCenteredString(font, Component.translatable("impact_drill.tune.stabilizer_hint_2"),
+        graphics.drawCenteredString(font, Component.translatable("deepspacedeployer.tune.stabilizer_hint_2"),
                 centre, hintY + 11, 0x808080);
     }
 

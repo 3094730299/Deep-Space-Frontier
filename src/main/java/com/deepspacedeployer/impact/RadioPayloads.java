@@ -131,7 +131,7 @@ public final class RadioPayloads {
                         radio.setKey(payload.key());
                         radio.setStation(payload.station());
                         player.displayClientMessage(
-                                net.minecraft.network.chat.Component.translatable("impact_drill.radio.tuned",
+                                net.minecraft.network.chat.Component.translatable("deepspacedeployer.radio.tuned",
                                         radio.channel(), RadioBlockEntity.reach(radio)), true);
                     }
                 }));

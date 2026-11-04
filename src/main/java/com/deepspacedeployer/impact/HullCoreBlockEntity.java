@@ -255,16 +255,16 @@ public class HullCoreBlockEntity extends BlockEntity
             return false;
         }
         if (core.thrusters.size() >= MAX_THRUSTERS) {
-            say(player, "impact_drill.flight.core_full", MAX_THRUSTERS);
+            say(player, "deepspacedeployer.flight.core_full", MAX_THRUSTERS);
             return false;
         }
         if (SableCompat.worldCenter(level, corePos).distanceTo(SableCompat.worldCenter(level, thrusterPos))
                 > MAX_LENGTH) {
-            say(player, "impact_drill.flight.too_far", (int) MAX_LENGTH);
+            say(player, "deepspacedeployer.flight.too_far", (int) MAX_LENGTH);
             return false;
         }
         if (!SableCompat.isSameBody(level, corePos, thrusterPos)) {
-            say(player, "impact_drill.flight.other_body");
+            say(player, "deepspacedeployer.flight.other_body");
             return false;
         }
         core.thrusters.add(thrusterPos);
@@ -344,15 +344,15 @@ public class HullCoreBlockEntity extends BlockEntity
         int missing = control.cannotDo();
         if ((missing & FlightControl.CANNOT_LIFT) != 0) {
             player.displayClientMessage(
-                    Component.translatable("impact_drill.flight.warn_cannot_lift").withStyle(ChatFormatting.RED), false);
+                    Component.translatable("deepspacedeployer.flight.warn_cannot_lift").withStyle(ChatFormatting.RED), false);
         }
         if ((missing & FlightControl.CANNOT_TURN) != 0) {
             player.displayClientMessage(
-                    Component.translatable("impact_drill.flight.cannot_attitude").withStyle(ChatFormatting.RED), false);
+                    Component.translatable("deepspacedeployer.flight.cannot_attitude").withStyle(ChatFormatting.RED), false);
         }
         if ((missing & FlightControl.CANNOT_HOLD) != 0) {
             player.displayClientMessage(
-                    Component.translatable("impact_drill.flight.cannot_hold").withStyle(ChatFormatting.RED), false);
+                    Component.translatable("deepspacedeployer.flight.cannot_hold").withStyle(ChatFormatting.RED), false);
         }
     }
 
@@ -363,19 +363,19 @@ public class HullCoreBlockEntity extends BlockEntity
             haveTarget = false;
             control.reset();
             if (thrusters.isEmpty()) {
-                say(player, "impact_drill.flight.armed_no_thrusters");
+                say(player, "deepspacedeployer.flight.armed_no_thrusters");
             } else {
-                say(player, "impact_drill.flight.armed", thrusters.size());
+                say(player, "deepspacedeployer.flight.armed", thrusters.size());
                 warnAboutBank(player);
             }
             if (player != null) {
-                player.displayClientMessage(Component.translatable("impact_drill.flight.pilot_keys")
+                player.displayClientMessage(Component.translatable("deepspacedeployer.flight.pilot_keys")
                         .withStyle(ChatFormatting.AQUA), false);
             }
         } else {
             releaseAll();
             releasePilot(true);
-            say(player, "impact_drill.flight.disarmed");
+            say(player, "deepspacedeployer.flight.disarmed");
         }
         setChanged();
         // one line per right-click, because "it will not steady itself" has half a dozen causes and
@@ -902,7 +902,7 @@ public class HullCoreBlockEntity extends BlockEntity
         if (isFinite(kick)) {
             handle.applyAngularImpulse(kick);
         }
-        say(Component.translatable("impact_drill.selftest.kick", round(KICK_OMEGA))
+        say(Component.translatable("deepspacedeployer.selftest.kick", round(KICK_OMEGA))
                 .withStyle(ChatFormatting.AQUA));
     }
 
@@ -929,7 +929,7 @@ public class HullCoreBlockEntity extends BlockEntity
             double omega = state.rate.length();
             if (omega < DAMPING_PASS) {
                 saidDamping = true;
-                say(Component.translatable("impact_drill.selftest.damping_pass",
+                say(Component.translatable("deepspacedeployer.selftest.damping_pass",
                         round(omega)).withStyle(ChatFormatting.GREEN));
             }
         }
@@ -949,7 +949,7 @@ public class HullCoreBlockEntity extends BlockEntity
                  * and the other two verdicts still mean what they always meant.
                  */
                 saidUntouched = true;
-                say(Component.translatable("impact_drill.selftest.untouched_aimed",
+                say(Component.translatable("deepspacedeployer.selftest.untouched_aimed",
                         stabiliserModeName()).withStyle(ChatFormatting.YELLOW));
             } else if (!haveKickAttitude) {
                 heldAttitude.set(lastOrientation);
@@ -964,7 +964,7 @@ public class HullCoreBlockEntity extends BlockEntity
                     untouchedOkFrames++;
                     if (untouchedOkFrames >= holdFrames && kickedThrough > 1.0) {
                         saidUntouched = true;
-                        say(Component.translatable("impact_drill.selftest.untouched_pass",
+                        say(Component.translatable("deepspacedeployer.selftest.untouched_pass",
                                 round(kickedThrough), round(drifted)).withStyle(ChatFormatting.GREEN));
                     }
                 } else {
@@ -977,13 +977,13 @@ public class HullCoreBlockEntity extends BlockEntity
             placeOkFrames = off < PLACE_PASS ? placeOkFrames + 1 : 0;
             if (placeOkFrames >= holdFrames) {
                 saidPlace = true;
-                say(Component.translatable("impact_drill.selftest.place_pass", round(off),
+                say(Component.translatable("deepspacedeployer.selftest.place_pass", round(off),
                         round(since)).withStyle(ChatFormatting.GREEN));
             }
         }
         if (saidDamping && saidUntouched && saidPlace) {
             kickFrame = -1;
-            say(Component.translatable("impact_drill.selftest.done", round(since))
+            say(Component.translatable("deepspacedeployer.selftest.done", round(since))
                     .withStyle(ChatFormatting.GREEN));
             return;
         }
@@ -995,22 +995,22 @@ public class HullCoreBlockEntity extends BlockEntity
         // fault from a hull whose gains are wrong, and the two look identical in a chat message that
         // only says "does not hold"
         kickFrame = -1;
-        say(Component.translatable("impact_drill.selftest.failed", round(since))
+        say(Component.translatable("deepspacedeployer.selftest.failed", round(since))
                 .withStyle(ChatFormatting.RED));
         if (!saidDamping) {
-            say(Component.translatable("impact_drill.selftest.damping_fail", round(state.rate.length()),
+            say(Component.translatable("deepspacedeployer.selftest.damping_fail", round(state.rate.length()),
                     round(DAMPING_PASS)).withStyle(ChatFormatting.RED));
         }
         if (!saidUntouched) {
             FlightControl.attitudeError(lastOrientation, heldAttitude, scratchAttitude);
-            say(Component.translatable("impact_drill.selftest.untouched_fail",
+            say(Component.translatable("deepspacedeployer.selftest.untouched_fail",
                             round(Math.toDegrees(scratchAttitude.length())),
                             round(ATTITUDE_PASS_DEGREES),
                             round(control.unmetTorque() * 100.0))
                     .withStyle(ChatFormatting.RED));
         }
         if (!saidPlace) {
-            say(Component.translatable("impact_drill.selftest.place_fail", round(state.target.distance(state.position)),
+            say(Component.translatable("deepspacedeployer.selftest.place_fail", round(state.target.distance(state.position)),
                             round(PLACE_PASS), round(control.unmetForce() * 100.0))
                     .withStyle(ChatFormatting.RED));
         }
@@ -1034,10 +1034,10 @@ public class HullCoreBlockEntity extends BlockEntity
     /** The stabiliser's mode as a captain would name it, for the self test's message. */
     private Component stabiliserModeName() {
         return switch ((int) Math.rint(control.tune(FlightControl.TUNE_ATTITUDE_MODE))) {
-            case FlightControl.ATTITUDE_OFF -> Component.translatable("impact_drill.tune.attitude_off");
-            case FlightControl.ATTITUDE_HOLD -> Component.translatable("impact_drill.tune.attitude_hold");
-            case FlightControl.ATTITUDE_LEVEL -> Component.translatable("impact_drill.tune.attitude_level");
-            default -> Component.translatable("impact_drill.tune.attitude_damp");
+            case FlightControl.ATTITUDE_OFF -> Component.translatable("deepspacedeployer.tune.attitude_off");
+            case FlightControl.ATTITUDE_HOLD -> Component.translatable("deepspacedeployer.tune.attitude_hold");
+            case FlightControl.ATTITUDE_LEVEL -> Component.translatable("deepspacedeployer.tune.attitude_level");
+            default -> Component.translatable("deepspacedeployer.tune.attitude_damp");
         };
     }
 
@@ -1135,72 +1135,72 @@ public class HullCoreBlockEntity extends BlockEntity
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         tooltip.add(Component.translatable("block.impact_drill.hull_core").withStyle(ChatFormatting.WHITE));
-        tooltip.add(Component.translatable(enabled ? "impact_drill.flight.running" : "impact_drill.flight.stopped",
+        tooltip.add(Component.translatable(enabled ? "deepspacedeployer.flight.running" : "deepspacedeployer.flight.stopped",
                         thrusters.size())
                 .withStyle(enabled ? ChatFormatting.GREEN : ChatFormatting.GRAY));
         if (pilot != null) {
-            tooltip.add(Component.translatable("impact_drill.flight.pilot",
+            tooltip.add(Component.translatable("deepspacedeployer.flight.pilot",
                             pilotName == null ? "?" : pilotName)
                     .withStyle(ChatFormatting.LIGHT_PURPLE));
         }
         FlightControl.State state = control.state();
         if (thrusters.isEmpty()) {
-            tooltip.add(Component.translatable("impact_drill.flight.no_wires").withStyle(ChatFormatting.RED));
+            tooltip.add(Component.translatable("deepspacedeployer.flight.no_wires").withStyle(ChatFormatting.RED));
             return true;
         }
         if (!inPhysics) {
             // the commonest reason for a ship that will not steady itself is a console that is not
             // on a ship at all: nothing has ever asked it to compute
-            tooltip.add(Component.translatable("impact_drill.flight.not_on_a_body").withStyle(ChatFormatting.RED));
+            tooltip.add(Component.translatable("deepspacedeployer.flight.not_on_a_body").withStyle(ChatFormatting.RED));
             return true;
         }
-        tooltip.add(Component.translatable("impact_drill.flight.effort",
+        tooltip.add(Component.translatable("deepspacedeployer.flight.effort",
                         String.format("%.1f", control.saturation() * 100.0))
                 .withStyle(ChatFormatting.AQUA));
         // and the one number that decides whether any of this can work at all: a hull heavier than
         // its thrusters can hold is not a control problem and never will be
         double weight = state.mass * state.gravity;
         double thrust = availableThrust();
-        tooltip.add(Component.translatable("impact_drill.flight.lift", Math.round(thrust), Math.round(weight))
+        tooltip.add(Component.translatable("deepspacedeployer.flight.lift", Math.round(thrust), Math.round(weight))
                 .withStyle(thrust > weight ? ChatFormatting.GREEN : ChatFormatting.RED));
-        tooltip.add(Component.translatable("impact_drill.flight.altitude",
+        tooltip.add(Component.translatable("deepspacedeployer.flight.altitude",
                         String.format("%.1f", state.position.y), String.format("%.1f", state.target.y))
                 .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("impact_drill.flight.offset",
+        tooltip.add(Component.translatable("deepspacedeployer.flight.offset",
                         String.format("%.2f", state.target.distance(state.position)))
                 .withStyle(ChatFormatting.GRAY));
         // the two halves of the demand, kept apart because "it will not hold its place" and "it will
         // not hold its attitude" are different faults with different answers, and a hull can be doing
         // one of them perfectly while failing at the other
-        tooltip.add(Component.translatable("impact_drill.flight.push_shortfall",
+        tooltip.add(Component.translatable("deepspacedeployer.flight.push_shortfall",
                         String.format("%.0f", control.unmetForce() * 100.0))
                 .withStyle(control.unmetForce() < 0.15 ? ChatFormatting.GREEN : ChatFormatting.RED));
-        tooltip.add(Component.translatable("impact_drill.flight.turn_shortfall",
+        tooltip.add(Component.translatable("deepspacedeployer.flight.turn_shortfall",
                         String.format("%.0f", control.unmetTorque() * 100.0))
                 .withStyle(control.unmetTorque() < 0.15 ? ChatFormatting.GREEN : ChatFormatting.RED));
-        tooltip.add(Component.translatable("impact_drill.flight.climb",
+        tooltip.add(Component.translatable("deepspacedeployer.flight.climb",
                         String.format("%+.2f", state.velocity.y), String.format("%.2f", state.gravity))
                 .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("impact_drill.flight.tilt",
+        tooltip.add(Component.translatable("deepspacedeployer.flight.tilt",
                         String.format("%.1f", Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, state.up.y))))),
                         String.format("%.1f", Math.toDegrees(state.rate.length())))
                 .withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("impact_drill.flight.mass", String.format("%.0f", state.mass))
+        tooltip.add(Component.translatable("deepspacedeployer.flight.mass", String.format("%.0f", state.mass))
                 .withStyle(ChatFormatting.DARK_GRAY));
         int broken = detached();
         if (broken > 0) {
-            tooltip.add(Component.translatable("impact_drill.flight.broken", broken)
+            tooltip.add(Component.translatable("deepspacedeployer.flight.broken", broken)
                     .withStyle(ChatFormatting.RED));
         }
         // and the two things no amount of arithmetic can supply: a push upwards, and a push sideways
         if (!canLift()) {
-            tooltip.add(Component.translatable("impact_drill.flight.cannot_lift").withStyle(ChatFormatting.RED));
+            tooltip.add(Component.translatable("deepspacedeployer.flight.cannot_lift").withStyle(ChatFormatting.RED));
         }
         if (!control.canLevel()) {
-            tooltip.add(Component.translatable("impact_drill.flight.cannot_level").withStyle(ChatFormatting.RED));
+            tooltip.add(Component.translatable("deepspacedeployer.flight.cannot_level").withStyle(ChatFormatting.RED));
         }
         if (!canHoldStation()) {
-            tooltip.add(Component.translatable("impact_drill.flight.cannot_station")
+            tooltip.add(Component.translatable("deepspacedeployer.flight.cannot_station")
                     .withStyle(ChatFormatting.RED));
         }
         return true;

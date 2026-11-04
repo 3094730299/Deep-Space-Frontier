@@ -49,7 +49,7 @@ public class NeutrinoConnectorItem extends Item {
 
     public static Component modeName(int mode) {
         return Component.translatable(mode == MODE_CUT
-                ? "impact_drill.connector.mode_cut" : "impact_drill.connector.mode_link");
+                ? "deepspacedeployer.connector.mode_cut" : "deepspacedeployer.connector.mode_link");
     }
 
     @Override
@@ -80,14 +80,14 @@ public class NeutrinoConnectorItem extends Item {
         if (start == null) {
             stack.set(ImpactDrillRegistry.NEUTRINO_LINK_START, pos);
             player.displayClientMessage(Component.translatable(core
-                    ? "impact_drill.connector.core_first"
-                    : seat ? "impact_drill.connector.seat_first"
-                    : "impact_drill.connector.thruster_first"), true);
+                    ? "deepspacedeployer.connector.core_first"
+                    : seat ? "deepspacedeployer.connector.seat_first"
+                    : "deepspacedeployer.connector.thruster_first"), true);
             return InteractionResult.SUCCESS;
         }
         if (start.equals(pos)) {
             stack.remove(ImpactDrillRegistry.NEUTRINO_LINK_START);
-            player.displayClientMessage(Component.translatable("impact_drill.connector.cancelled"), true);
+            player.displayClientMessage(Component.translatable("deepspacedeployer.connector.cancelled"), true);
             return InteractionResult.SUCCESS;
         }
 
@@ -98,16 +98,16 @@ public class NeutrinoConnectorItem extends Item {
         if (!otherCore && !otherThruster && !otherSeat) {
             // the first end has been broken since it was picked
             stack.remove(ImpactDrillRegistry.NEUTRINO_LINK_START);
-            player.displayClientMessage(Component.translatable("impact_drill.connector.gone"), true);
+            player.displayClientMessage(Component.translatable("deepspacedeployer.connector.gone"), true);
             return InteractionResult.SUCCESS;
         }
         if (otherCore == core) {
             // both ends the same kind: take the new one as the start instead of refusing
             stack.set(ImpactDrillRegistry.NEUTRINO_LINK_START, pos);
             player.displayClientMessage(Component.translatable(core
-                    ? "impact_drill.connector.core_first"
-                    : seat ? "impact_drill.connector.seat_first"
-                    : "impact_drill.connector.thruster_first"), true);
+                    ? "deepspacedeployer.connector.core_first"
+                    : seat ? "deepspacedeployer.connector.seat_first"
+                    : "deepspacedeployer.connector.thruster_first"), true);
             return InteractionResult.SUCCESS;
         }
 
@@ -125,7 +125,7 @@ public class NeutrinoConnectorItem extends Item {
             return InteractionResult.SUCCESS;
         }
         stack.remove(ImpactDrillRegistry.NEUTRINO_LINK_START);
-        player.displayClientMessage(Component.translatable("impact_drill.connector.wired"), true);
+        player.displayClientMessage(Component.translatable("deepspacedeployer.connector.wired"), true);
         return InteractionResult.SUCCESS;
     }
 
@@ -135,16 +135,16 @@ public class NeutrinoConnectorItem extends Item {
             int before = hull.thrusters().size();
             hull.unlinkAll();
             player.displayClientMessage(Component.translatable(
-                    before == 0 ? "impact_drill.connector.nothing_wired" : "impact_drill.connector.cut_all",
+                    before == 0 ? "deepspacedeployer.connector.nothing_wired" : "deepspacedeployer.connector.cut_all",
                     before), true);
             return InteractionResult.SUCCESS;
         }
         if (level.getBlockEntity(pos) instanceof ControlSeatBlockEntity seat) {
             if (seat.core() == null) {
-                player.displayClientMessage(Component.translatable("impact_drill.connector.nothing_wired"), true);
+                player.displayClientMessage(Component.translatable("deepspacedeployer.connector.nothing_wired"), true);
             } else {
                 seat.setCore(null);
-                player.displayClientMessage(Component.translatable("impact_drill.connector.cut_seat"), true);
+                player.displayClientMessage(Component.translatable("deepspacedeployer.connector.cut_seat"), true);
             }
             return InteractionResult.SUCCESS;
         }
@@ -152,9 +152,9 @@ public class NeutrinoConnectorItem extends Item {
             BlockPos commander = thruster.commander();
             if (commander == null || !(level.getBlockEntity(commander) instanceof HullCoreBlockEntity hull)
                     || !hull.unlink(pos)) {
-                player.displayClientMessage(Component.translatable("impact_drill.connector.nothing_wired"), true);
+                player.displayClientMessage(Component.translatable("deepspacedeployer.connector.nothing_wired"), true);
             } else {
-                player.displayClientMessage(Component.translatable("impact_drill.connector.cut_one"), true);
+                player.displayClientMessage(Component.translatable("deepspacedeployer.connector.cut_one"), true);
             }
             return InteractionResult.SUCCESS;
         }
@@ -165,11 +165,11 @@ public class NeutrinoConnectorItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip,
                                 TooltipFlag flag) {
         int mode = mode(stack);
-        tooltip.add(Component.translatable("impact_drill.connector.mode",
+        tooltip.add(Component.translatable("deepspacedeployer.connector.mode",
                 modeName(mode).copy().withStyle(mode == MODE_CUT ? ChatFormatting.RED : ChatFormatting.AQUA)));
-        tooltip.add(Component.translatable("impact_drill.connector.cycle").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("deepspacedeployer.connector.cycle").withStyle(ChatFormatting.DARK_GRAY));
         if (mode == MODE_LINK && stack.has(ImpactDrillRegistry.NEUTRINO_LINK_START)) {
-            tooltip.add(Component.translatable("impact_drill.connector.pending").withStyle(ChatFormatting.GOLD));
+            tooltip.add(Component.translatable("deepspacedeployer.connector.pending").withStyle(ChatFormatting.GOLD));
         }
     }
 }

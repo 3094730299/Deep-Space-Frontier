@@ -19,7 +19,7 @@ public final class StorageScreen extends AbstractContainerScreen<StorageMenu> {
         imageWidth = 284; imageHeight = 240;
         inventoryLabelX = 62; inventoryLabelY = 148;
     }
-    private static Component text(String key, Object... args) { return Component.translatable("gui.nuclearstorage." + key, args); }
+    private static Component text(String key, Object... args) { return Component.translatable("gui.deepspacedeployer." + key, args); }
     private static String number(long n) { return String.format(Locale.ROOT, "%,d", n); }
     private static String stressNumber(double n) {
         return n == Math.rint(n) ? number((long) n) : String.format(Locale.ROOT, "%,.1f", n);

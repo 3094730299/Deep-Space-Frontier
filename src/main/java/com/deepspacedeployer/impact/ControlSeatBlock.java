@@ -74,7 +74,7 @@ public class ControlSeatBlock extends Block implements EntityBlock {
             level.addFreshEntity(chair);
             player.startRiding(chair);
             seat.sit(player);
-            say(player, "impact_drill.seat.sat");
+            say(player, "deepspacedeployer.seat.sat");
         }
         return InteractionResult.SUCCESS;
     }

@@ -80,26 +80,26 @@ public class RadioScreen extends Screen {
     protected void init() {
         int left = width / 2 - 110;
         int top = height / 2 - 90;
-        channelBox = new EditBox(font, left, top + 14, 44, 18, Component.translatable("impact_drill.radio.frequency"));
+        channelBox = new EditBox(font, left, top + 14, 44, 18, Component.translatable("deepspacedeployer.radio.frequency"));
         channelBox.setValue(String.valueOf(channel));
         addRenderableWidget(channelBox);
 
-        keyBox = new EditBox(font, left + 48, top + 14, 66, 18, Component.translatable("impact_drill.radio.key"));
+        keyBox = new EditBox(font, left + 48, top + 14, 66, 18, Component.translatable("deepspacedeployer.radio.key"));
         keyBox.setValue(key);
         addRenderableWidget(keyBox);
 
         stationBox = new EditBox(font, left + 118, top + 14, 90, 18,
-                Component.translatable("impact_drill.radio.station"));
+                Component.translatable("deepspacedeployer.radio.station"));
         stationBox.setValue(station);
         addRenderableWidget(stationBox);
 
-        messageBox = new EditBox(font, left, top + 150, 132, 18, Component.translatable("impact_drill.radio.message"));
+        messageBox = new EditBox(font, left, top + 150, 132, 18, Component.translatable("deepspacedeployer.radio.message"));
         addRenderableWidget(messageBox);
 
         // send and tune both live on the message row: the send button is the one that had gone missing
-        addRenderableWidget(Button.builder(Component.translatable("impact_drill.radio.send"), button -> send())
+        addRenderableWidget(Button.builder(Component.translatable("deepspacedeployer.radio.send"), button -> send())
                 .bounds(left + 136, top + 150, 44, 18).build());
-        addRenderableWidget(Button.builder(Component.translatable("impact_drill.radio.tune"), button -> tune())
+        addRenderableWidget(Button.builder(Component.translatable("deepspacedeployer.radio.tune"), button -> tune())
                 .bounds(left + 184, top + 150, 44, 18).build());
     }
 
@@ -165,12 +165,12 @@ public class RadioScreen extends Screen {
         // every line of text carries its shadow, which is what keeps it legible at this size
         graphics.drawString(font, getTitle(), left, top - 16, EDGE, true);
         graphics.drawString(font, range > 100000
-                        ? Component.translatable("impact_drill.radio.unlimited")
-                        : Component.translatable("impact_drill.radio.range", String.valueOf(range)),
+                        ? Component.translatable("deepspacedeployer.radio.unlimited")
+                        : Component.translatable("deepspacedeployer.radio.range", String.valueOf(range)),
                 left + 40, top - 16, DIM, true);
-        graphics.drawString(font, Component.translatable("impact_drill.radio.frequency"), left, top + 2, DIM, true);
-        graphics.drawString(font, Component.translatable("impact_drill.radio.key"), left + 48, top + 2, DIM, true);
-        graphics.drawString(font, Component.translatable("impact_drill.radio.station"), left + 118, top + 2, DIM, true);
+        graphics.drawString(font, Component.translatable("deepspacedeployer.radio.frequency"), left, top + 2, DIM, true);
+        graphics.drawString(font, Component.translatable("deepspacedeployer.radio.key"), left + 48, top + 2, DIM, true);
+        graphics.drawString(font, Component.translatable("deepspacedeployer.radio.station"), left + 118, top + 2, DIM, true);
 
         graphics.fill(left - 6, top + 38, left + 226, top + 146, PANEL_DARK);
         graphics.renderOutline(left - 6, top + 38, 232, 108, 0xFF2C333B);
@@ -180,7 +180,7 @@ public class RadioScreen extends Screen {
             graphics.drawString(font, log.get(i), left, y, TEXT, true);
             y += 8;
         }
-        graphics.drawString(font, Component.translatable("impact_drill.radio.message"), left, top + 138, DIM, true);
+        graphics.drawString(font, Component.translatable("deepspacedeployer.radio.message"), left, top + 138, DIM, true);
 
         // widgets last, so the boxes and buttons sit on top of the panel rather than under it
         super.render(graphics, mouseX, mouseY, partialTick);

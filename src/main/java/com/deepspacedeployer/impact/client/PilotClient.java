@@ -40,7 +40,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 @EventBusSubscriber(modid = ImpactDrillModule.MOD_ID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class PilotClient {
 
-    public static final String CATEGORY = "key.categories.impact_drill";
+    public static final String CATEGORY = "key.categories.deepspacedeployer";
 
     private static final KeyMapping PITCH_UP = new KeyMapping("key.impact_drill.pilot_pitch_up",
             InputConstants.Type.KEYSYM, InputConstants.KEY_UP, CATEGORY);
@@ -176,7 +176,7 @@ public final class PilotClient {
                 seated = !seated;
                 quiet = 0;
                 player.displayClientMessage(Component.translatable(
-                        seated ? "impact_drill.seat.taken" : "impact_drill.seat.released",
+                        seated ? "deepspacedeployer.seat.taken" : "deepspacedeployer.seat.released",
                         TAKE_CONTROL.getTranslatedKeyMessage()), true);
             }
             BlockPos target = target(player);

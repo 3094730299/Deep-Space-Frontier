@@ -230,7 +230,7 @@ public final class ImpactDrillRegistry {
     public static final DeferredItem<BlockItem> SMALL_THRUSTER_ITEM = FLIGHT
             ? ITEMS.register("small_thruster", () -> new HintBlockItem(SMALL_THRUSTER.get(),
             new Item.Properties(),
-            "impact_drill.hint.thruster_push", "impact_drill.hint.thruster_control")) : null;
+            "deepspacedeployer.hint.thruster_push", "deepspacedeployer.hint.thruster_control")) : null;
 
     public static final DeferredBlock<HullCoreBlock> HULL_CORE = FLIGHT
             ? BLOCKS.register("hull_core", () -> new HullCoreBlock(motorProperties())) : null;
@@ -241,7 +241,7 @@ public final class ImpactDrillRegistry {
 
     public static final DeferredItem<BlockItem> CONTROL_SEAT_ITEM = FLIGHT
             ? ITEMS.register("control_seat", () -> new HintBlockItem(CONTROL_SEAT.get(),
-            new Item.Properties(), "impact_drill.hint.control_seat")) : null;
+            new Item.Properties(), "deepspacedeployer.hint.control_seat")) : null;
 
     /** The chair's seat itself, which is an entity because a passenger has to be one. */
     public static final DeferredHolder<EntityType<?>, EntityType<ControlSeatEntity>> CONTROL_SEAT_ENTITY =
@@ -251,7 +251,7 @@ public final class ImpactDrillRegistry {
 
     public static final DeferredItem<BlockItem> HULL_CORE_ITEM = FLIGHT
             ? ITEMS.register("hull_core", () -> new HintBlockItem(HULL_CORE.get(),
-            new Item.Properties(), "impact_drill.hint.hull_core_use")) : null;
+            new Item.Properties(), "deepspacedeployer.hint.hull_core_use")) : null;
 
     public static final DeferredItem<NeutrinoConnectorItem> NEUTRINO_CONNECTOR = FLIGHT
             ? ITEMS.register("neutrino_connector",

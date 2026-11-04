@@ -280,28 +280,28 @@ public class SmallThrusterBlockEntity extends BlockEntity
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         tooltip.add(Component.translatable("block.impact_drill.small_thruster").withStyle(ChatFormatting.WHITE));
-        tooltip.add(Component.translatable("impact_drill.goggles.thrust", (long) MAX_THRUST)
+        tooltip.add(Component.translatable("deepspacedeployer.goggles.thrust", (long) MAX_THRUST)
                 .withStyle(ChatFormatting.AQUA));
-        tooltip.add(Component.translatable("impact_drill.goggles.gimbal",
+        tooltip.add(Component.translatable("deepspacedeployer.goggles.gimbal",
                         String.format(java.util.Locale.ROOT, "%.1f", Math.toDegrees(GIMBAL_LIMIT)),
                         String.format(java.util.Locale.ROOT, "%.1f", Math.toDegrees(aimYaw)),
                         String.format(java.util.Locale.ROOT, "%.1f", Math.toDegrees(aimPitch)))
                 .withStyle(ChatFormatting.GRAY));
         double output = outputFraction();
         if (output < 0.999) {
-            tooltip.add(Component.translatable("impact_drill.goggles.output",
+            tooltip.add(Component.translatable("deepspacedeployer.goggles.output",
                             String.format(java.util.Locale.ROOT, "%.1f", output * 100.0),
                             Math.round(MAX_THRUST * output))
                     .withStyle(ChatFormatting.GOLD));
         }
         if (commander == null) {
-            tooltip.add(Component.translatable("impact_drill.goggles.thrust_free").withStyle(ChatFormatting.GRAY));
+            tooltip.add(Component.translatable("deepspacedeployer.goggles.thrust_free").withStyle(ChatFormatting.GRAY));
         } else if (commanded) {
-            tooltip.add(Component.translatable("impact_drill.goggles.thrust_driven",
+            tooltip.add(Component.translatable("deepspacedeployer.goggles.thrust_driven",
                             String.format(java.util.Locale.ROOT, "%.1f", throttle * 100.0))
                     .withStyle(ChatFormatting.GREEN));
         } else {
-            tooltip.add(Component.translatable("impact_drill.goggles.thrust_idle").withStyle(ChatFormatting.GOLD));
+            tooltip.add(Component.translatable("deepspacedeployer.goggles.thrust_idle").withStyle(ChatFormatting.GOLD));
         }
         return true;
     }

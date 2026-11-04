@@ -281,18 +281,18 @@ public class ChainBarBlockEntity extends KineticBlockEntity {
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         super.addToGoggleTooltip(tooltip, isPlayerSneaking);
-        tooltip.add(Component.translatable("impact_drill.goggles.bar_length", length).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("deepspacedeployer.goggles.bar_length", length).withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable(chain.isEmpty()
-                        ? "impact_drill.goggles.bar_no_chain"
-                        : "impact_drill.goggles.bar_chain")
+                        ? "deepspacedeployer.goggles.bar_no_chain"
+                        : "deepspacedeployer.goggles.bar_chain")
                 .withStyle(chain.isEmpty() ? ChatFormatting.RED : ChatFormatting.GREEN));
         if (!chain.isEmpty()) {
             float seconds = SawmillTuning.SECONDS_PER_BITE[engineSize(engineBehind())]
                     / SawmillTuning.efficiency(driveSpeed(), ratedSpeed(engineBehind()));
-            tooltip.add(Component.translatable("impact_drill.goggles.saw_time",
+            tooltip.add(Component.translatable("deepspacedeployer.goggles.saw_time",
                             String.format(Locale.ROOT, "%.2f", seconds))
                     .withStyle(ChatFormatting.GRAY));
-            tooltip.add(Component.translatable("impact_drill.goggles.saw_damage",
+            tooltip.add(Component.translatable("deepspacedeployer.goggles.saw_damage",
                             String.format(Locale.ROOT, "%.1f", DAMAGE_PER_SECOND))
                     .withStyle(ChatFormatting.GRAY));
         }

@@ -110,7 +110,7 @@ public class CableConnectorBlockEntity extends BlockEntity {
         if (distance > MAX_LENGTH) {
             if (player != null) {
                 player.displayClientMessage(
-                        net.minecraft.network.chat.Component.translatable("impact_drill.cable.too_far",
+                        net.minecraft.network.chat.Component.translatable("deepspacedeployer.cable.too_far",
                                 (int) MAX_LENGTH), true);
             }
             return false;

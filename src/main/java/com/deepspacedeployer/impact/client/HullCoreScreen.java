@@ -49,7 +49,7 @@ public class HullCoreScreen extends Screen {
     private static final int MODE_WIDTH = 96;
 
     public HullCoreScreen(HullCoreBlockEntity core) {
-        super(Component.translatable("impact_drill.tune.title"));
+        super(Component.translatable("deepspacedeployer.tune.title"));
         this.core = core;
         for (int i = 0; i < names.length; i++) {
             names[i] = Component.translatable(key(i));
@@ -70,21 +70,21 @@ public class HullCoreScreen extends Screen {
      */
     private static String key(int index) {
         return switch (index) {
-            case FlightControl.TUNE_SPIN -> "impact_drill.tune.spin";
-            case FlightControl.TUNE_HOVER -> "impact_drill.tune.hover";
-            case FlightControl.TUNE_GRAVITY -> "impact_drill.tune.gravity";
-            case FlightControl.TUNE_TRIM -> "impact_drill.tune.trim";
-            default -> "impact_drill.tune.momentum";
+            case FlightControl.TUNE_SPIN -> "deepspacedeployer.tune.spin";
+            case FlightControl.TUNE_HOVER -> "deepspacedeployer.tune.hover";
+            case FlightControl.TUNE_GRAVITY -> "deepspacedeployer.tune.gravity";
+            case FlightControl.TUNE_TRIM -> "deepspacedeployer.tune.trim";
+            default -> "deepspacedeployer.tune.momentum";
         };
     }
 
     /** The mode names the stabiliser's row cycles through, in the order the law numbers them. */
     private static String modeKey(int mode) {
         return switch (mode) {
-            case FlightControl.ATTITUDE_OFF -> "impact_drill.tune.attitude_off";
-            case FlightControl.ATTITUDE_DAMP -> "impact_drill.tune.attitude_damp";
-            case FlightControl.ATTITUDE_HOLD -> "impact_drill.tune.attitude_hold";
-            default -> "impact_drill.tune.attitude_level";
+            case FlightControl.ATTITUDE_OFF -> "deepspacedeployer.tune.attitude_off";
+            case FlightControl.ATTITUDE_DAMP -> "deepspacedeployer.tune.attitude_damp";
+            case FlightControl.ATTITUDE_HOLD -> "deepspacedeployer.tune.attitude_hold";
+            default -> "deepspacedeployer.tune.attitude_level";
         };
     }
 
@@ -113,7 +113,7 @@ public class HullCoreScreen extends Screen {
         stabilizerEnter = addRenderableWidget(Button.builder(Component.literal(">"), button ->
                         AttitudeStabilizerScreen.open(core))
                 .bounds(centre + MODE_WIDTH / 2 + 6, moduleY, BUTTON_WIDTH, 18).build());
-        reset = addRenderableWidget(Button.builder(Component.translatable("impact_drill.tune.reset"),
+        reset = addRenderableWidget(Button.builder(Component.translatable("deepspacedeployer.tune.reset"),
                         button -> {
                             // one message per knob: there is no "put it all back" packet, because
                             // every knob the core knows how to set is set one at a time anyway - and
@@ -160,15 +160,15 @@ public class HullCoreScreen extends Screen {
             graphics.drawCenteredString(font, value(core.tune(i)), width / 2, y, 0xE0B362);
         }
         int moduleY = stabilizerMode.getY() + 5;
-        Component module = Component.translatable("impact_drill.tune.stabilizer");
+        Component module = Component.translatable("deepspacedeployer.tune.stabilizer");
         graphics.drawString(font, module, width / 2 - MODE_WIDTH / 2 - 8 - font.width(module),
                 moduleY, 0x8FD0FF);
         int hintY = reset.getY() + 24;
-        graphics.drawCenteredString(font, Component.translatable("impact_drill.tune.hint_1"),
+        graphics.drawCenteredString(font, Component.translatable("deepspacedeployer.tune.hint_1"),
                 width / 2, hintY, 0x808080);
-        graphics.drawCenteredString(font, Component.translatable("impact_drill.tune.hint_2"),
+        graphics.drawCenteredString(font, Component.translatable("deepspacedeployer.tune.hint_2"),
                 width / 2, hintY + 11, 0x808080);
-        graphics.drawCenteredString(font, Component.translatable("impact_drill.tune.hint_3",
+        graphics.drawCenteredString(font, Component.translatable("deepspacedeployer.tune.hint_3",
                         step(FlightControl.tuneStep(FlightControl.TUNE_GRAVITY))),
                 width / 2, hintY + 22, 0x808080);
     }

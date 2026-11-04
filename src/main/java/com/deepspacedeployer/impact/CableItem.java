@@ -34,27 +34,27 @@ public class CableItem extends Item {
         BlockPos start = stack.get(ImpactDrillRegistry.CABLE_LINK_START);
         if (start == null) {
             stack.set(ImpactDrillRegistry.CABLE_LINK_START, pos);
-            player.displayClientMessage(Component.translatable("impact_drill.cable.first_end"), true);
+            player.displayClientMessage(Component.translatable("deepspacedeployer.cable.first_end"), true);
             return InteractionResult.SUCCESS;
         }
         if (start.equals(pos)) {
             stack.remove(ImpactDrillRegistry.CABLE_LINK_START);
-            player.displayClientMessage(Component.translatable("impact_drill.cable.cancelled"), true);
+            player.displayClientMessage(Component.translatable("deepspacedeployer.cable.cancelled"), true);
             return InteractionResult.SUCCESS;
         }
         if (connector.hasPartner()) {
-            player.displayClientMessage(Component.translatable("impact_drill.cable.busy"), true);
+            player.displayClientMessage(Component.translatable("deepspacedeployer.cable.busy"), true);
             return InteractionResult.SUCCESS;
         }
         if (!CableConnectorBlockEntity.link(level, start, pos, player)) {
-            player.displayClientMessage(Component.translatable("impact_drill.cable.failed"), true);
+            player.displayClientMessage(Component.translatable("deepspacedeployer.cable.failed"), true);
             return InteractionResult.SUCCESS;
         }
         stack.remove(ImpactDrillRegistry.CABLE_LINK_START);
         if (!player.hasInfiniteMaterials()) {
             stack.shrink(1);
         }
-        player.displayClientMessage(Component.translatable("impact_drill.cable.connected"), true);
+        player.displayClientMessage(Component.translatable("deepspacedeployer.cable.connected"), true);
         return InteractionResult.SUCCESS;
     }
 }

@@ -39,31 +39,31 @@ public class RadioWireItem extends Item {
         if (radio && player.isShiftKeyDown()) {
             if (level.getBlockEntity(pos) instanceof RadioBlockEntity station) {
                 station.clearAntennas();
-                player.displayClientMessage(Component.translatable("impact_drill.radio.aerials_cleared"), true);
+                player.displayClientMessage(Component.translatable("deepspacedeployer.radio.aerials_cleared"), true);
             }
             stack.remove(ImpactDrillRegistry.CABLE_LINK_START);
             return InteractionResult.SUCCESS;
         }
         if (radio) {
             stack.set(ImpactDrillRegistry.CABLE_LINK_START, pos);
-            player.displayClientMessage(Component.translatable("impact_drill.radio.wire_from"), true);
+            player.displayClientMessage(Component.translatable("deepspacedeployer.radio.wire_from"), true);
             return InteractionResult.SUCCESS;
         }
         // an aerial: the first click has to have been on a radio
         BlockPos start = stack.get(ImpactDrillRegistry.CABLE_LINK_START);
         if (start == null || !(level.getBlockEntity(start) instanceof RadioBlockEntity station)) {
-            player.displayClientMessage(Component.translatable("impact_drill.radio.wire_first"), true);
+            player.displayClientMessage(Component.translatable("deepspacedeployer.radio.wire_first"), true);
             return InteractionResult.SUCCESS;
         }
         if (!station.addAntenna(pos)) {
-            player.displayClientMessage(Component.translatable("impact_drill.radio.wire_failed"), true);
+            player.displayClientMessage(Component.translatable("deepspacedeployer.radio.wire_failed"), true);
             return InteractionResult.SUCCESS;
         }
         stack.remove(ImpactDrillRegistry.CABLE_LINK_START);
         if (!player.hasInfiniteMaterials()) {
             stack.shrink(1);
         }
-        player.displayClientMessage(Component.translatable("impact_drill.radio.wire_done",
+        player.displayClientMessage(Component.translatable("deepspacedeployer.radio.wire_done",
                 RadioBlockEntity.reach(station)), true);
         return InteractionResult.SUCCESS;
     }

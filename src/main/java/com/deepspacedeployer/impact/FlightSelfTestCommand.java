@@ -45,22 +45,22 @@ public final class FlightSelfTestCommand {
     private static int run(CommandSourceStack source) {
         ServerPlayer player = source.getPlayer();
         if (player == null) {
-            source.sendFailure(Component.translatable("impact_drill.selftest.player_only"));
+            source.sendFailure(Component.translatable("deepspacedeployer.selftest.player_only"));
             return 0;
         }
         HullCoreBlockEntity core = find(player);
         if (core == null) {
-            source.sendFailure(Component.translatable("impact_drill.selftest.no_core"));
+            source.sendFailure(Component.translatable("deepspacedeployer.selftest.no_core"));
             return 0;
         }
         if (!core.isEnabled()) {
             // a core that is not armed asks nothing of its hull, so the test would report the ship
             // doing exactly what an unarmed ship does: nothing
-            source.sendFailure(Component.translatable("impact_drill.selftest.not_armed"));
+            source.sendFailure(Component.translatable("deepspacedeployer.selftest.not_armed"));
             return 0;
         }
         core.askForSelfTest();
-        source.sendSuccess(() -> Component.translatable("impact_drill.selftest.starting",
+        source.sendSuccess(() -> Component.translatable("deepspacedeployer.selftest.starting",
                 core.getBlockPos().toShortString()), false);
         return 1;
     }

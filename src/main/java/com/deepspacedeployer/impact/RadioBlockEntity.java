@@ -200,8 +200,8 @@ public class RadioBlockEntity extends BlockEntity {
     /** How the reach reads on screen: a number of blocks, or the word for "no limit". */
     public static Component reach(RadioBlockEntity radio) {
         return radio.hasAerial()
-                ? Component.translatable("impact_drill.radio.unlimited")
-                : Component.translatable("impact_drill.radio.range", radio.range());
+                ? Component.translatable("deepspacedeployer.radio.unlimited")
+                : Component.translatable("deepspacedeployer.radio.range", radio.range());
     }
 
     /**
@@ -243,7 +243,7 @@ public class RadioBlockEntity extends BlockEntity {
                     PacketDistributor.sendToPlayer(player,
                             new RadioPayloads.Incoming(other.channel, sign, who, body));
                 } else {
-                    player.sendSystemMessage(Component.translatable("impact_drill.radio.received",
+                    player.sendSystemMessage(Component.translatable("deepspacedeployer.radio.received",
                             other.callSign(), who, body).withStyle(style -> style.withColor(0x6FD3C7)));
                 }
             }
