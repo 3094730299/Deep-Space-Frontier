@@ -288,40 +288,35 @@ public final class ImpactDrillRegistry {
             .of(HullCoreBlockEntity::new, HULL_CORE.get())
             .build(null)) : null;
 
-    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAIN_TAB = CREATIVE_MODE_TABS.register(
-            "impact",
-            () -> CreativeModeTab.builder()
-                    .title(Component.translatable("itemGroup.impact_drill"))
-                    .icon(() -> new ItemStack(INDUSTRIAL_IMPACT_MOTOR.get()))
-                    .displayItems((parameters, output) -> {
-                        output.accept(ANDESITE_IMPACT_MOTOR.get());
-                        output.accept(BRASS_IMPACT_MOTOR.get());
-                        output.accept(INDUSTRIAL_IMPACT_MOTOR.get());
-                        output.accept(SHORT_DRILL_BIT.get());
-                        output.accept(MEDIUM_DRILL_BIT.get());
-                        output.accept(LONG_DRILL_BIT.get());
-                        output.accept(SAWMILL_ENGINE_SMALL.get());
-                        output.accept(SAWMILL_ENGINE_MEDIUM.get());
-                        output.accept(SAWMILL_ENGINE_HEAVY.get());
-                        output.accept(SAW_BLADE_SMALL.get());
-                        output.accept(SAW_BLADE_MEDIUM.get());
-                        output.accept(SAW_BLADE_HEAVY.get());
-                        output.accept(CHAIN_BAR_ITEM.get());
-                        output.accept(SAW_CHAIN.get());
-                        output.accept(CABLE_CONNECTOR_ITEM.get());
-                        output.accept(CABLE.get());
-                        output.accept(RADIO_ITEM.get());
-                        output.accept(RADIO_ANTENNA_ITEM.get());
-                        output.accept(RADIO_WIRE.get());
-                        if (FLIGHT) {
-                            output.accept(HULL_CORE_ITEM.get());
-        output.accept(CONTROL_SEAT_ITEM.get());
-                            output.accept(SMALL_THRUSTER_ITEM.get());
-                            output.accept(NEUTRINO_CONNECTOR.get());
-                            output.accept(MULTI_TOOL.get());
-                        }
-                    })
-                    .build());
+    /** 把冲击钻的物品并进本模组的主创造栏 */
+    public static void addToTab(CreativeModeTab.Output output) {
+        output.accept(ANDESITE_IMPACT_MOTOR.get());
+        output.accept(BRASS_IMPACT_MOTOR.get());
+        output.accept(INDUSTRIAL_IMPACT_MOTOR.get());
+        output.accept(SHORT_DRILL_BIT.get());
+        output.accept(MEDIUM_DRILL_BIT.get());
+        output.accept(LONG_DRILL_BIT.get());
+        output.accept(SAWMILL_ENGINE_SMALL.get());
+        output.accept(SAWMILL_ENGINE_MEDIUM.get());
+        output.accept(SAWMILL_ENGINE_HEAVY.get());
+        output.accept(SAW_BLADE_SMALL.get());
+        output.accept(SAW_BLADE_MEDIUM.get());
+        output.accept(SAW_BLADE_HEAVY.get());
+        output.accept(CHAIN_BAR_ITEM.get());
+        output.accept(SAW_CHAIN.get());
+        output.accept(CABLE_CONNECTOR_ITEM.get());
+        output.accept(CABLE.get());
+        output.accept(RADIO_ITEM.get());
+        output.accept(RADIO_ANTENNA_ITEM.get());
+        output.accept(RADIO_WIRE.get());
+        if (FLIGHT) {
+            output.accept(HULL_CORE_ITEM.get());
+            output.accept(CONTROL_SEAT_ITEM.get());
+            output.accept(SMALL_THRUSTER_ITEM.get());
+            output.accept(NEUTRINO_CONNECTOR.get());
+            output.accept(MULTI_TOOL.get());
+        }
+    }
 
     private ImpactDrillRegistry() {
     }
@@ -364,7 +359,6 @@ public final class ImpactDrillRegistry {
         ITEMS.register(modEventBus);
         BLOCK_ENTITY_TYPES.register(modEventBus);
         ENTITY_TYPES.register(modEventBus);
-        CREATIVE_MODE_TABS.register(modEventBus);
         DATA_COMPONENTS.register(modEventBus);
         modEventBus.addListener(ImpactDrillRegistry::registerCapabilities);
         modEventBus.addListener(ImpactDrillRegistry::onCommonSetup);

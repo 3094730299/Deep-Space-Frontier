@@ -54,12 +54,11 @@ public final class NuclearStorageModule {
         () -> BlockEntityType.Builder.of(FuelRodStorageBlockEntity::new, STORAGE.get()).build(null));
     public static final DeferredHolder<MenuType<?>, MenuType<StorageMenu>> STORAGE_MENU = MENUS.register("fuel_rod_storage",
         () -> IMenuTypeExtension.create(StorageMenu::new));
-    static {
-        TABS.register("nuclear", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.nuclearstorage"))
-            .icon(() -> new ItemStack(STORAGE_ITEM.get())).displayItems((params, out) -> {
-                out.accept(STORAGE_ITEM.get()); out.accept(FUEL_ROD.get()); out.accept(SHELL.get()); out.accept(FUEL.get());
-            }).build());
+        public static void addToTab(net.minecraft.world.item.CreativeModeTab.Output out) {
+                    out.accept(STORAGE_ITEM.get()); out.accept(FUEL_ROD.get()); out.accept(SHELL.get()); out.accept(FUEL.get());
+            
     }
+
     private static final ModConfigSpec CONFIG;
     public static final ModConfigSpec.DoubleValue HEAT_TEMPERATURE;
     static {
@@ -72,7 +71,7 @@ public final class NuclearStorageModule {
     }
 
     public static void init(IEventBus bus, ModContainer container) {
-        COMPONENTS.register(bus); BLOCKS.register(bus); ITEMS.register(bus); ENTITIES.register(bus); MENUS.register(bus); TABS.register(bus);
+        COMPONENTS.register(bus); BLOCKS.register(bus); ITEMS.register(bus); ENTITIES.register(bus); MENUS.register(bus);
         container.registerConfig(ModConfig.Type.SERVER, CONFIG);
         bus.addListener(NuclearStorageModule::capabilities);
         bus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) -> event.enqueueWork(() ->
