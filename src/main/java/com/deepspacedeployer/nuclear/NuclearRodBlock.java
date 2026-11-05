@@ -22,7 +22,8 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>放置时按手上堆叠数量决定根数（消耗对应数量）</li>
  *   <li>空手右键：取回 1 根；潜行 + 右键：全部取回</li>
- *   <li>模型由 GeckoLib 按 {@link #COUNT} 选 geo</li>
+ *   <li>模型由 GeckoLib 渲染：只用一份满模型，按 {@link #COUNT} 显隐 {@code rodN} 骨骼
+ *       （见客户端 NuclearRodRenderer；别改成每个根数一份 geo）</li>
  * </ul>
  */
 public class NuclearRodBlock extends Block implements EntityBlock {
