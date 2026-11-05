@@ -356,8 +356,6 @@ public final class ClientSetup {
         if (net.neoforged.fml.ModList.get().isLoaded("geckolib")) {
             event.registerBlockEntityRenderer(com.deepspacedeployer.registry.ModBlockEntities.OIL_TANK.get(),
                     ctx -> new com.deepspacedeployer.client.OilTankRenderer());
-        event.registerBlockEntityRenderer(com.deepspacedeployer.registry.ModBlockEntities.NUCLEAR_ROD.get(),
-                ctx -> new com.deepspacedeployer.client.NuclearRodRenderer());
         event.registerBlockEntityRenderer(com.deepspacedeployer.registry.ModBlockEntities.ELECTRIC_ENGINE.get(),
                     ctx -> new com.deepspacedeployer.client.ElectricEngineRenderer());
         }

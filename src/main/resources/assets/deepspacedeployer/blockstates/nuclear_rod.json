@@ -1,52 +1,52 @@
 {
   "variants": {
     "count=1": {
-      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+      "model": "deepspacedeployer:block/nuclear_rod"
     },
     "count=2": {
-      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+      "model": "deepspacedeployer:block/nuclear_rod"
     },
     "count=3": {
-      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+      "model": "deepspacedeployer:block/nuclear_rod"
     },
     "count=4": {
-      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+      "model": "deepspacedeployer:block/nuclear_rod"
     },
     "count=5": {
-      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+      "model": "deepspacedeployer:block/nuclear_rod"
     },
     "count=6": {
-      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+      "model": "deepspacedeployer:block/nuclear_rod"
     },
     "count=7": {
-      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+      "model": "deepspacedeployer:block/nuclear_rod"
     },
     "count=8": {
-      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+      "model": "deepspacedeployer:block/nuclear_rod"
     },
     "count=9": {
-      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+      "model": "deepspacedeployer:block/nuclear_rod"
     },
     "count=10": {
-      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+      "model": "deepspacedeployer:block/nuclear_rod"
     },
     "count=11": {
-      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+      "model": "deepspacedeployer:block/nuclear_rod"
     },
     "count=12": {
-      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+      "model": "deepspacedeployer:block/nuclear_rod"
     },
     "count=13": {
-      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+      "model": "deepspacedeployer:block/nuclear_rod"
     },
     "count=14": {
-      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+      "model": "deepspacedeployer:block/nuclear_rod"
     },
     "count=15": {
-      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+      "model": "deepspacedeployer:block/nuclear_rod"
     },
     "count=16": {
-      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+      "model": "deepspacedeployer:block/nuclear_rod"
     }
   }
 }
