@@ -11,6 +11,7 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -23,6 +24,12 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** A radio set: right-click it and its dial and its chat box come up. */
 public class RadioBlock extends Block implements EntityBlock {
+    /** 世界里的模型交给 GeckoLib 渲染器画，方块本体不画 */
+    @Override
+    protected RenderShape getRenderShape(net.minecraft.world.level.block.state.BlockState state) {
+        return RenderShape.INVISIBLE;
+    }
+
 
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
 

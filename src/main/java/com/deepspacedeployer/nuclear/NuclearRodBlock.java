@@ -48,7 +48,7 @@ public class NuclearRodBlock extends Block implements EntityBlock {
 
     @Override
     protected RenderShape getRenderShape(BlockState state) {
-        return RenderShape.MODEL;   // 暂时用原版模型（GeckoLib 的多模型切换还在修）
+        return RenderShape.INVISIBLE;   // 交给 GeckoLib 渲染
     }
 
     @Override

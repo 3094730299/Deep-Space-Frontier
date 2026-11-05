@@ -54,7 +54,9 @@ public final class ImpactDrillClient {
             event.registerBlockEntityRenderer(ImpactDrillRegistry.SMALL_THRUSTER_BE.get(),
                     SmallThrusterRenderer::new);
         }
-        // the radio is drawn by its own block model now, so the hand drawn terminal mesh stays off
+        // 电台：新导出的 geo（GeckoLib 渲染）
+        event.registerBlockEntityRenderer(ImpactDrillRegistry.RADIO_BE.get(),
+                ctx -> new RadioTerminalRenderer());
     }
 
     @SubscribeEvent
