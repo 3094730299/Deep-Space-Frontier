@@ -799,5 +799,9 @@
   "item.deepspacedeployer.basic_battery": "Basic Battery",
   "deepspacedeployer.goggles.battery_store": "Stored: %s / %s FE",
   "deepspacedeployer.goggles.battery_flow": "Charges at %s FE/t, discharges at %s FE/t",
-  "deepspacedeployer.goggles.battery_level": "%s%% charged"
+  "deepspacedeployer.goggles.battery_level": "%s%% charged",
+  "deepspacedeployer.goggles.battery_out_on": "Active output: on (pushes to neighbours)",
+  "deepspacedeployer.goggles.battery_out_off": "Active output: off (waits for cables)",
+  "msg.deepspacedeployer.battery_output_on": "Battery: active output ON",
+  "msg.deepspacedeployer.battery_output_off": "Battery: active output OFF"
 }

@@ -1,18 +1,34 @@
 {
   "variants": {
-    "facing=north": {
+    "facing=north,output=false": {
       "model": "deepspacedeployer:block/basic_battery_placeholder",
       "y": 0
     },
-    "facing=east": {
+    "facing=north,output=true": {
+      "model": "deepspacedeployer:block/basic_battery_placeholder",
+      "y": 0
+    },
+    "facing=east,output=false": {
       "model": "deepspacedeployer:block/basic_battery_placeholder",
       "y": 90
     },
-    "facing=south": {
+    "facing=east,output=true": {
+      "model": "deepspacedeployer:block/basic_battery_placeholder",
+      "y": 90
+    },
+    "facing=south,output=false": {
       "model": "deepspacedeployer:block/basic_battery_placeholder",
       "y": 180
     },
-    "facing=west": {
+    "facing=south,output=true": {
+      "model": "deepspacedeployer:block/basic_battery_placeholder",
+      "y": 180
+    },
+    "facing=west,output=false": {
+      "model": "deepspacedeployer:block/basic_battery_placeholder",
+      "y": 270
+    },
+    "facing=west,output=true": {
       "model": "deepspacedeployer:block/basic_battery_placeholder",
       "y": 270
     }

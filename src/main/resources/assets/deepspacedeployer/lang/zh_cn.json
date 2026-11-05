@@ -799,5 +799,9 @@
   "item.deepspacedeployer.basic_battery": "基础蓄电池",
   "deepspacedeployer.goggles.battery_store": "储能：%s / %s FE",
   "deepspacedeployer.goggles.battery_flow": "充电上限 %s FE/t，放电上限 %s FE/t",
-  "deepspacedeployer.goggles.battery_level": "电量 %s%%"
+  "deepspacedeployer.goggles.battery_level": "电量 %s%%",
+  "deepspacedeployer.goggles.battery_out_on": "主动输出：开（每 tick 向相邻设施推电）",
+  "deepspacedeployer.goggles.battery_out_off": "主动输出：关（等外部线缆来取）",
+  "msg.deepspacedeployer.battery_output_on": "蓄电池：主动输出 已开启",
+  "msg.deepspacedeployer.battery_output_off": "蓄电池：主动输出 已关闭"
 }

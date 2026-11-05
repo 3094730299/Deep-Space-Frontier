@@ -14,6 +14,9 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -165,6 +168,75 @@ public class BasicBatteryBlockEntity extends BlockEntity
         }
     }
 
+    // ---------------- 主动输出（扳手右键切换） ----------------
+
+    /** 主动输出模式：看方块状态上的 {@code output} 属性。 */
+    public boolean isOutputMode() {
+        BlockState state = getBlockState();
+        return state.hasProperty(BasicBatteryBlock.OUTPUT) && state.getValue(BasicBatteryBlock.OUTPUT);
+    }
+
+    /** 方块 ticker 每 tick 调一次；只有服务端 + 主动模式 + 有电才真干活。 */
+    public void tick() {
+        if (this.level == null || this.level.isClientSide) {
+            return;
+        }
+        if (this.energy <= 0 || !isOutputMode()) {
+            return;
+        }
+        pushToNeighbours();
+    }
+
+    /**
+     * 往六个邻居推电，总量不超过 {@link #MAX_EXTRACT}/tick。
+     *
+     * <p>先查 NeoForge 的 FE 表（CC&amp;A 机器、本模组的发动机都在这张表上），
+     * 查不到再试 Mek 的表（Mek 的机器只认自己那张）。</p>
+     */
+    private void pushToNeighbours() {
+        int budget = MAX_EXTRACT;
+        int before = this.energy;
+        for (Direction side : Direction.values()) {
+            if (budget <= 0 || this.energy <= 0) {
+                break;
+            }
+            BlockPos target = this.worldPosition.relative(side);
+            if (!this.level.isLoaded(target)) {
+                continue;
+            }
+            int sent = pushTo(target, side.getOpposite(), Math.min(budget, this.energy));
+            if (sent > 0) {
+                this.energy -= sent;
+                budget -= sent;
+            }
+        }
+        if (this.energy != before) {
+            onEnergyChanged();
+        }
+    }
+
+    private int pushTo(BlockPos target, Direction face, int amount) {
+        if (amount <= 0) {
+            return 0;
+        }
+        // 两块都开着主动输出的电池会互相来回弹，跳过对面那块
+        if (this.level.getBlockEntity(target) instanceof BasicBatteryBlockEntity other
+                && other.isOutputMode()) {
+            return 0;
+        }
+        IEnergyStorage sink = this.level.getCapability(Capabilities.EnergyStorage.BLOCK, target, face);
+        if (sink != null && sink.canReceive()) {
+            int accepted = sink.receiveEnergy(amount, false);
+            if (accepted > 0) {
+                return accepted;
+            }
+        }
+        if (ModList.get().isLoaded("mekanism")) {
+            return MekEnergyCompat.pushInto(this.level, target, face, amount);
+        }
+        return 0;
+    }
+
     // ---------------- 同步去客户端（护目镜读数要用） ----------------
 
     @Override
@@ -206,6 +278,10 @@ public class BasicBatteryBlockEntity extends BlockEntity
         tooltip.add(Component.translatable("deepspacedeployer.goggles.battery_level",
                         String.format(Locale.ROOT, "%.0f", fillFraction() * 100.0D))
                 .withStyle(levelStyle()));
+        tooltip.add(Component.translatable(isOutputMode()
+                        ? "deepspacedeployer.goggles.battery_out_on"
+                        : "deepspacedeployer.goggles.battery_out_off")
+                .withStyle(isOutputMode() ? ChatFormatting.GOLD : ChatFormatting.DARK_GRAY));
         return true;
     }
 

@@ -8,6 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.energy.IEnergyStorage;
 import software.bernie.geckolib.animatable.GeoAnimatable;
@@ -211,6 +212,10 @@ public class ElectricEngineBlockEntity extends GeneratingKineticBlockEntity
         } else if (this.level.isClientSide) {
             // 客户端只按同步来的状态显示
         } else {
+            // 不够就先自己从贴着放的储电方块里抽（各家的蓄电池不一定愿意往侧面送，见方法注释）
+            if (this.energy < need) {
+                pullFromNeighbours(need);
+            }
             if (this.energy >= need) {
                 this.energy -= need;
                 this.running = true;
@@ -237,6 +242,49 @@ public class ElectricEngineBlockEntity extends GeneratingKineticBlockEntity
     }
 
     // ---------------- 电力（FE） ----------------
+
+    /**
+     * 主动取电：从六个邻居里"能被抽"的储电方块抽一点，攒够约 1 秒的用量。
+     *
+     * <p>为什么发动机要自己抽：别的模组的蓄电池不见得肯往侧面送电 —— 比如 CC&amp;A 的
+     * 模块化蓄电池 {@code tickOutput} 只处理 {@code TOP}/{@code BOTTOM} 两个面，
+     * 贴它侧面时它永远不会输出；但它的储能六面都能被外部抽取，所以这边主动取就通了。</p>
+     *
+     * <p>只在"电量不够这一 tick 的消耗"时才抽，攒到 {@code need × 20} 就停，不会把邻居抽干。</p>
+     */
+    private void pullFromNeighbours(int need) {
+        if (this.level == null || this.level.isClientSide) {
+            return;
+        }
+        int target = Math.min(ENERGY_CAPACITY, need * 20);
+        if (this.energy >= target) {
+            return;
+        }
+        int want = Math.min(MAX_RECEIVE, target - this.energy);
+        for (Direction side : Direction.values()) {
+            if (want <= 0) {
+                break;
+            }
+            BlockPos targetPos = this.worldPosition.relative(side);
+            if (!this.level.isLoaded(targetPos)) {
+                continue;
+            }
+            Direction face = side.getOpposite();
+            int got = 0;
+            IEnergyStorage source = this.level.getCapability(
+                    Capabilities.EnergyStorage.BLOCK, targetPos, face);
+            if (source != null && source.canExtract()) {
+                got = source.extractEnergy(want, false);
+            }
+            if (got <= 0 && ModList.get().isLoaded("mekanism")) {
+                got = MekEnergyCompat.pullFrom(this.level, targetPos, face, want);
+            }
+            if (got > 0) {
+                this.energy = Math.min(ENERGY_CAPACITY, this.energy + got);
+                want -= got;
+            }
+        }
+    }
 
     public boolean isEnergySide(Direction side) {
         // 2026-11-05：供电面全部放开 —— 原来排除正面（"电力只从正面左边那一面输入"），

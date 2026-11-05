@@ -3,7 +3,11 @@ package com.deepspacedeployer.power;
 import com.deepspacedeployer.registry.ModBlockEntities;
 import mekanism.api.Action;
 import mekanism.api.energy.IStrictEnergyHandler;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
  * Mekanism 电缆兼容（<b>只有装了 Mekanism 才会加载这个类</b>）。
@@ -23,6 +27,37 @@ public final class MekEnergyCompat {
     public static void register(RegisterCapabilitiesEvent event) {
         registerAll(event, ModBlockEntities.ELECTRIC_ENGINE.get());
         registerAll(event, ModBlockEntities.BASIC_BATTERY.get());
+    }
+
+    /**
+     * 主动输出用：把电推进相邻的 Mek 机器。
+     *
+     * <p>Mek 的机器 / 能量立方只认自己那张 FE 表（{@code Capabilities.ENERGY}），
+     * 用 NeoForge 的 {@code Capabilities.EnergyStorage} 查是查不到的，所以要单独试一次。</p>
+     */
+    public static int pushInto(Level level, BlockPos pos, Direction side, int amount) {
+        if (amount <= 0) {
+            return 0;
+        }
+        IEnergyStorage sink = level.getCapability(
+                mekanism.common.capabilities.Capabilities.ENERGY.block(), pos, side);
+        if (sink == null || !sink.canReceive()) {
+            return 0;
+        }
+        return sink.receiveEnergy(amount, false);
+    }
+
+    /** 主动取电用：从相邻的 Mek 机器里抽电。 */
+    public static int pullFrom(Level level, BlockPos pos, Direction side, int amount) {
+        if (amount <= 0) {
+            return 0;
+        }
+        IEnergyStorage source = level.getCapability(
+                mekanism.common.capabilities.Capabilities.ENERGY.block(), pos, side);
+        if (source == null || !source.canExtract()) {
+            return 0;
+        }
+        return source.extractEnergy(amount, false);
     }
 
     /**
