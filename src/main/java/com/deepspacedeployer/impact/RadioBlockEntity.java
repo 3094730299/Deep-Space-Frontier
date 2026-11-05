@@ -33,7 +33,24 @@ import java.util.WeakHashMap;
  * <p>Range comes from the antennas: nothing wired up means a short shout across the camp, and each
  * aerial wired in from the box adds to it, the taller the mast the more it adds.
  */
-public class RadioBlockEntity extends BlockEntity {
+public class RadioBlockEntity extends BlockEntity implements software.bernie.geckolib.animatable.GeoAnimatable {
+    private final software.bernie.geckolib.animatable.instance.AnimatableInstanceCache geoCache =
+            software.bernie.geckolib.util.GeckoLibUtil.createInstanceCache(this);
+
+    @Override
+    public void registerControllers(software.bernie.geckolib.animation.AnimatableManager.ControllerRegistrar controllers) {
+    }
+
+    @Override
+    public software.bernie.geckolib.animatable.instance.AnimatableInstanceCache getAnimatableInstanceCache() {
+        return this.geoCache;
+    }
+
+    @Override
+    public double getTick(Object animatable) {
+        return this.level == null ? 0.0D : this.level.getGameTime();
+    }
+
 
     /** Range in blocks with no aerial at all. An aerial wires the set to the whole map. */
     public static final int BASE_RANGE = 48;
