@@ -35,8 +35,8 @@ import java.util.Locale;
 public class BasicBatteryBlockEntity extends BlockEntity
         implements EnergyBlockAccess, GeoAnimatable, IHaveGoggleInformation {
 
-    /** 基础档容量：装满够 256 RPM 的发动机跑约 13 分钟（1280 FE/t）。 */
-    public static final int ENERGY_CAPACITY = 1_000_000;
+    /** 基础档容量：装满够 256 RPM 的发动机跑约 100 分钟（640 FE/t）。 */
+    public static final int ENERGY_CAPACITY = 4_000_000;
     public static final int MAX_RECEIVE = 2000;
     public static final int MAX_EXTRACT = 2000;
 
