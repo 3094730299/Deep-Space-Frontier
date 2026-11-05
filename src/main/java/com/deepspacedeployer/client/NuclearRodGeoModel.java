@@ -8,7 +8,7 @@ import software.bernie.geckolib.model.DefaultedBlockGeoModel;
 public class NuclearRodGeoModel extends DefaultedBlockGeoModel<NuclearRodBlockEntity> {
 
     public NuclearRodGeoModel() {
-        super(ResourceLocation.fromNamespaceAndPath("deepspacedeployer", "geo/block/nuclear_rod_1"));
+        super(ResourceLocation.fromNamespaceAndPath("deepspacedeployer", "nuclear_rod_1"));
     }
 
     @Override

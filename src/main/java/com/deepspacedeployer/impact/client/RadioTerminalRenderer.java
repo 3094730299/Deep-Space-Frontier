@@ -15,17 +15,15 @@ public class RadioTerminalRenderer extends GeoBlockRenderer<RadioBlockEntity> {
         super(new RadioGeoModel());
     }
 
+    /** 模型基准朝向偏移（0 = 模型正面朝北；如果整体转了 90/180/270，改这个） */
+    private static final float YAW_OFFSET = 0.0F;
+
     @Override
     public void render(RadioBlockEntity animatable, float partialTick, PoseStack pose,
                        MultiBufferSource buffers, int packedLight, int packedOverlay) {
         pose.pushPose();
         Direction facing = animatable.getBlockState().getValue(RadioBlock.FACING);
-        float yaw = switch (facing) {
-            case EAST -> 90.0F;
-            case SOUTH -> 180.0F;
-            case WEST -> 270.0F;
-            default -> 0.0F;
-        };
+        float yaw = facing.toYRot() + YAW_OFFSET;
         pose.translate(0.5D, 0.0D, 0.5D);
         pose.mulPose(Axis.YP.rotationDegrees(-yaw));
         pose.translate(-0.5D, 0.0D, -0.5D);
