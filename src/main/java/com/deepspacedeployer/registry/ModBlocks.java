@@ -167,6 +167,31 @@ public final class ModBlocks {
     private ModBlocks() {
     }
     /** 酸蚀采集器：Create 应力驱动，挖坑里的酸蚀沉积物 */
+    /** 核料棒堆（1~16 根，GeckoLib 模型） */
+    public static final DeferredHolder<Block, com.deepspacedeployer.nuclear.NuclearRodBlock> NUCLEAR_ROD =
+            BLOCKS.register("nuclear_rod", () -> new com.deepspacedeployer.nuclear.NuclearRodBlock(
+                    Block.Properties.of()
+                            .mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                            .strength(1.0F)
+                            .noOcclusion()
+                            .noCollission()
+                            .instabreak()));
+
+    /** 铀矿（掉落物按原版矿石逻辑：精准采集掉方块，否则掉铀矿石） */
+    public static final DeferredHolder<Block, Block> URANIUM_ORE = BLOCKS.register("uranium_ore",
+            () -> new Block(Block.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.STONE)
+                    .strength(3.0F, 3.0F)
+                    .requiresCorrectToolForDrops()));
+
+    /** 深层铀矿 */
+    public static final DeferredHolder<Block, Block> DEEPSLATE_URANIUM_ORE = BLOCKS.register("deepslate_uranium_ore",
+            () -> new Block(Block.Properties.of()
+                    .mapColor(net.minecraft.world.level.material.MapColor.DEEPSLATE)
+                    .strength(4.5F, 3.0F)
+                    .requiresCorrectToolForDrops()
+                    .sound(net.minecraft.world.level.block.SoundType.DEEPSLATE)));
+
     /** 基础电力发动机（Create 动能方块 + FE） */
     public static final DeferredHolder<Block, com.deepspacedeployer.power.ElectricEngineBlock> ELECTRIC_ENGINE =
             BLOCKS.register("electric_engine", () -> new com.deepspacedeployer.power.ElectricEngineBlock(

@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "deepspacedeployer:uranium_ore",
+    "deepspacedeployer:deepslate_uranium_ore"
+  ]
+}

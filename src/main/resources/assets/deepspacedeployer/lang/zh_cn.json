@@ -789,5 +789,10 @@
   "gui.deepspacedeployer.rod_energy": "电量：%s%%",
   "gui.deepspacedeployer.rod_life": "寿命：%s%%",
   "gui.deepspacedeployer.energy_value": "%s / %s FE",
-  "gui.deepspacedeployer.controls_hint": "设定本机向 Create 网络提供的转速。"
+  "gui.deepspacedeployer.controls_hint": "设定本机向 Create 网络提供的转速。",
+  "block.deepspacedeployer.uranium_ore": "铀矿",
+  "block.deepspacedeployer.deepslate_uranium_ore": "深层铀矿",
+  "item.deepspacedeployer.raw_uranium": "铀矿石",
+  "block.deepspacedeployer.nuclear_rod": "核料棒",
+  "item.deepspacedeployer.nuclear_rod": "核料棒"
 }

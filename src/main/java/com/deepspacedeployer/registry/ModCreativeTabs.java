@@ -48,6 +48,11 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.UNIVERSAL_TERMINAL.get());
                         // 精构仪：装饰方块（老板 2026-10-19 新建模，暂时只当摆设）
                         output.accept(ModItems.PRECISION_FABRICATOR.get());
+                        output.accept(ModItems.NUCLEAR_ROD.get());
+                        // 铀矿（2026-11-04）
+                        output.accept(ModItems.URANIUM_ORE.get());
+                        output.accept(ModItems.DEEPSLATE_URANIUM_ORE.get());
+                        output.accept(ModItems.RAW_URANIUM.get());
                         // 合并进来的模块：冲击钻 / 核燃料棒存储仓（2026-11-04 归并进主栏）
                         com.deepspacedeployer.impact.ImpactDrillRegistry.addToTab(output);
                         com.deepspacedeployer.nuclear.NuclearStorageModule.addToTab(output);

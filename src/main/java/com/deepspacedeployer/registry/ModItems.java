@@ -319,6 +319,24 @@ public final class ModItems {
             ITEMS.register("acid_sediment_dust", () -> new Item(new Item.Properties()));
 
     /** 酸蚀采集器（方块物品） */
+    /** 核料棒（放下时按堆叠数量显示 1~16 根） */
+    public static final DeferredHolder<Item, com.deepspacedeployer.nuclear.NuclearRodItem> NUCLEAR_ROD =
+            ITEMS.register("nuclear_rod",
+                    () -> new com.deepspacedeployer.nuclear.NuclearRodItem(
+                            ModBlocks.NUCLEAR_ROD.get(), new Item.Properties().stacksTo(16)));
+
+    /** 铀矿 / 深层铀矿（方块物品） */
+    public static final DeferredHolder<Item, BlockItem> URANIUM_ORE =
+            ITEMS.register("uranium_ore",
+                    () -> new BlockItem(ModBlocks.URANIUM_ORE.get(), new Item.Properties()));
+    public static final DeferredHolder<Item, BlockItem> DEEPSLATE_URANIUM_ORE =
+            ITEMS.register("deepslate_uranium_ore",
+                    () -> new BlockItem(ModBlocks.DEEPSLATE_URANIUM_ORE.get(), new Item.Properties()));
+
+    /** 铀矿石（普通挖掘的掉落物） */
+    public static final DeferredHolder<Item, Item> RAW_URANIUM =
+            ITEMS.register("raw_uranium", () -> new Item(new Item.Properties()));
+
     /** 基础电力发动机 */
     public static final DeferredHolder<Item, com.deepspacedeployer.item.ElectricEngineItem> ELECTRIC_ENGINE =
             ITEMS.register("electric_engine",

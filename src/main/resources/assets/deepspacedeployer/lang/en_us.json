@@ -789,5 +789,10 @@
   "gui.deepspacedeployer.rod_energy": "Charge: %s%%",
   "gui.deepspacedeployer.rod_life": "Life: %s%%",
   "gui.deepspacedeployer.energy_value": "%s / %s FE",
-  "gui.deepspacedeployer.controls_hint": "Sets RPM output to Create."
+  "gui.deepspacedeployer.controls_hint": "Sets RPM output to Create.",
+  "block.deepspacedeployer.uranium_ore": "Uranium Ore",
+  "block.deepspacedeployer.deepslate_uranium_ore": "Deepslate Uranium Ore",
+  "item.deepspacedeployer.raw_uranium": "Uranium Ore Chunk",
+  "block.deepspacedeployer.nuclear_rod": "Nuclear Rods",
+  "item.deepspacedeployer.nuclear_rod": "Nuclear Rod"
 }

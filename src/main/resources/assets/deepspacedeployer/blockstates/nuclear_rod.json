@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "count=1": {
+      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+    },
+    "count=2": {
+      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+    },
+    "count=3": {
+      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+    },
+    "count=4": {
+      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+    },
+    "count=5": {
+      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+    },
+    "count=6": {
+      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+    },
+    "count=7": {
+      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+    },
+    "count=8": {
+      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+    },
+    "count=9": {
+      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+    },
+    "count=10": {
+      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+    },
+    "count=11": {
+      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+    },
+    "count=12": {
+      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+    },
+    "count=13": {
+      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+    },
+    "count=14": {
+      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+    },
+    "count=15": {
+      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+    },
+    "count=16": {
+      "model": "deepspacedeployer:block/nuclear_rod_placeholder"
+    }
+  }
+}
