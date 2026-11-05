@@ -22,6 +22,7 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>放置时按手上堆叠数量决定根数（消耗对应数量）</li>
  *   <li>空手右键：取回 1 根；潜行 + 右键：全部取回</li>
+ *   <li>打掉整堆：掉出 {@code count} 根核料棒（掉落表是空的，掉落由 {@link #playerDestroy} 负责）</li>
  *   <li>模型由 GeckoLib 渲染：只用一份满模型，按 {@link #COUNT} 显隐 {@code rodN} 骨骼
  *       （见客户端 NuclearRodRenderer；别改成每个根数一份 geo）</li>
  * </ul>
@@ -71,6 +72,27 @@ public class NuclearRodBlock extends Block implements EntityBlock {
             }
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * 挖掉整堆 → 掉出等量的核料棒。
+     *
+     * <p>掉落表 {@code loot_table/blocks/nuclear_rod.json} 是空的（原版掉落表没法把方块状态里的
+     * 根数变成掉落数量），所以数量在这里补。</p>
+     */
+    @Override
+    public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state,
+                              @Nullable BlockEntity blockEntity, ItemStack tool) {
+        super.playerDestroy(level, player, pos, state, blockEntity, tool);   // 统计 / 疲劳值，掉落表空的
+        if (level.isClientSide || player.isCreative()) {
+            return;
+        }
+        int count = state.getValue(COUNT);
+        if (count <= 0) {
+            return;
+        }
+        Block.popResource(level, pos, new ItemStack(
+                com.deepspacedeployer.registry.ModItems.NUCLEAR_ROD.get(), count));
     }
 
     @Nullable
