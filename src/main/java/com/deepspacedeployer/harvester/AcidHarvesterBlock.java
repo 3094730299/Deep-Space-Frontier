@@ -7,10 +7,10 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
-import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import org.jetbrains.annotations.Nullable;
 import com.simibubi.create.content.kinetics.base.IRotate;
@@ -18,7 +18,9 @@ import com.simibubi.create.content.kinetics.base.IRotate;
 /** 酸蚀采集器：6 向方块，FACING 面吃 Create 应力，两侧出物品。 */
 public class AcidHarvesterBlock extends Block implements EntityBlock, IRotate {
 
-    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    /** 6 向（含上/下）：放置用的是 {@code getNearestLookingDirection()}，所以这里必须是 6 值属性，
+     *  用 {@code HorizontalDirectionalBlock.FACING}（4 值）会在抬头/低头摆放时炸。 */
+    public static final DirectionProperty FACING = BlockStateProperties.FACING;
     public static final MapCodec<AcidHarvesterBlock> CODEC = simpleCodec(AcidHarvesterBlock::new);
 
     public AcidHarvesterBlock(Properties properties) {
