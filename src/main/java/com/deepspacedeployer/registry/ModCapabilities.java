@@ -17,13 +17,16 @@ public final class ModCapabilities {
         // 小型油仓：六面都能接管道 / 泵 / 桶
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, ModBlockEntities.OIL_TANK.get(),
                 (blockEntity, side) -> blockEntity);
-        // 基础电力发动机：只从"正面左边"那一面接 FE
+        // 基础电力发动机：六面都能接 FE（CC&A 电线 / 漏斗式供电都走这张表）
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.ELECTRIC_ENGINE.get(),
-                (blockEntity, side) -> blockEntity.energyStorage(side));   // 所有面都给（兼容各种线缆）
+                (blockEntity, side) -> blockEntity.exposesEnergyTo(side) ? blockEntity : null);
+        // 基础蓄电池：六面都能充能、都能放电
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.BASIC_BATTERY.get(),
+                (blockEntity, side) -> blockEntity.exposesEnergyTo(side) ? blockEntity : null);
         // 核燃料棒存储仓：Mekanism 热量（六面都提供，按相邻面传热）
-        // 基础电力发动机：Mekanism 电缆（IStrictEnergyHandler）
+        // 发动机 + 蓄电池：Mekanism 电缆（STRICT_ENERGY / ENERGY 两张表一起注册）
         if (net.neoforged.fml.ModList.get().isLoaded("mekanism")) {
-            com.deepspacedeployer.power.ElectricEngineMekCompat.register(event);
+            com.deepspacedeployer.power.MekEnergyCompat.register(event);
         }
         DeepSpaceDeployer.LOGGER.debug("[深空铸造体] 物品能力已注册");
     }

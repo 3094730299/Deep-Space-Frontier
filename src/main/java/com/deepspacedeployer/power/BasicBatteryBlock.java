@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -14,7 +15,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import org.jetbrains.annotations.Nullable;
 
-/** 基础蓄电池（外观方块，GeckoLib 渲染；储能逻辑后续接）。 */
+/** 基础蓄电池：储能逻辑在 {@link BasicBatteryBlockEntity}，这里只管朝向和比较器读数。 */
 public class BasicBatteryBlock extends Block implements EntityBlock {
 
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
@@ -44,6 +45,19 @@ public class BasicBatteryBlock extends Block implements EntityBlock {
     @Override
     protected RenderShape getRenderShape(BlockState state) {
         return RenderShape.INVISIBLE;   // 交给 GeckoLib
+    }
+
+    /** 比较器：电量 0~15 档，没装护目镜也能估个大概。 */
+    @Override
+    protected boolean hasAnalogOutputSignal(BlockState state) {
+        return true;
+    }
+
+    @Override
+    protected int getAnalogOutputSignal(BlockState state, Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof BasicBatteryBlockEntity battery
+                ? battery.analogOutput()
+                : 0;
     }
 
     @Nullable

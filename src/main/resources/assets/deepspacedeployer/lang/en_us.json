@@ -796,5 +796,8 @@
   "block.deepspacedeployer.nuclear_rod": "Nuclear Rods",
   "item.deepspacedeployer.nuclear_rod": "Nuclear Rod",
   "block.deepspacedeployer.basic_battery": "Basic Battery",
-  "item.deepspacedeployer.basic_battery": "Basic Battery"
+  "item.deepspacedeployer.basic_battery": "Basic Battery",
+  "deepspacedeployer.goggles.battery_store": "Stored: %s / %s FE",
+  "deepspacedeployer.goggles.battery_flow": "Charges at %s FE/t, discharges at %s FE/t",
+  "deepspacedeployer.goggles.battery_level": "%s%% charged"
 }

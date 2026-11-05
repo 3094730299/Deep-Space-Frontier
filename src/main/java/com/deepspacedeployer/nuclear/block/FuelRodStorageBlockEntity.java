@@ -127,6 +127,6 @@ public final class FuelRodStorageBlockEntity extends GeneratingKineticBlockEntit
         if (!clientPacket) lastPublishedSpeed = Float.NaN;
         if (!clientPacket && tag.contains("Inventory")) inventory.deserializeNBT(registries, tag.getCompound("Inventory"));
     }
-    @Override public Component getDisplayName() { return Component.translatable("block.nuclearstorage.fuel_rod_storage"); }
+    @Override public Component getDisplayName() { return Component.translatable("container.deepspacedeployer.fuel_rod_storage"); }
     @Override public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player) { return new StorageMenu(id, playerInventory, this); }
 }

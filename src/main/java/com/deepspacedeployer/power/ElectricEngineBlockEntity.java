@@ -27,11 +27,11 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  *   <li>耗电：{@code fe/t = 400 × speed / 16}（400 = 电动马达 40 FE/t 的 10 倍，线性增加）</li>
  *   <li>应力：2048 SU（电动马达 1024 的 2 倍）</li>
  *   <li>没电 → 不输出转速（0 RPM）</li>
- *   <li>电力只从正面左边那一面输入</li>
+ *   <li>六面都能接电（CC&amp;A 的电线、Mek 的电缆从任意一面贴上来都算）</li>
  * </ul>
  */
 public class ElectricEngineBlockEntity extends GeneratingKineticBlockEntity
-        implements IEnergyStorage, GeoAnimatable {
+        implements EnergyBlockAccess, GeoAnimatable {
 
     private static final RawAnimation START_ANIM =
             RawAnimation.begin().then("启动", Animation.LoopType.HOLD_ON_LAST_FRAME);
@@ -239,12 +239,15 @@ public class ElectricEngineBlockEntity extends GeneratingKineticBlockEntity
     // ---------------- 电力（FE） ----------------
 
     public boolean isEnergySide(Direction side) {
-        if (side == null) {
-            return true;                       // 不确定哪面就一律接受
-        }
-        Direction facing = this.getBlockState().getValue(ElectricEngineBlock.FACING);
-        // 2026-11-03 老板定：除了正面和背面，剩下的面（左右 + 上下）都能接电
-        return side != facing;   // 除正面外都接（背面留给传动杆，但电线接上来也允许）
+        // 2026-11-05：供电面全部放开 —— 原来排除正面（"电力只从正面左边那一面输入"），
+        // 结果贴在正面那块的电线/电缆查不到能量。现在六面都给。
+        return true;
+    }
+
+    /** {@link EnergyBlockAccess} 的实现：和 {@link #isEnergySide} 同一个判断，别再写两套。 */
+    @Override
+    public boolean exposesEnergyTo(Direction side) {
+        return isEnergySide(side);
     }
 
     @Override

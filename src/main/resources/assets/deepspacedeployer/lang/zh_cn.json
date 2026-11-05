@@ -796,5 +796,8 @@
   "block.deepspacedeployer.nuclear_rod": "核料棒",
   "item.deepspacedeployer.nuclear_rod": "核料棒",
   "block.deepspacedeployer.basic_battery": "基础蓄电池",
-  "item.deepspacedeployer.basic_battery": "基础蓄电池"
+  "item.deepspacedeployer.basic_battery": "基础蓄电池",
+  "deepspacedeployer.goggles.battery_store": "储能：%s / %s FE",
+  "deepspacedeployer.goggles.battery_flow": "充电上限 %s FE/t，放电上限 %s FE/t",
+  "deepspacedeployer.goggles.battery_level": "电量 %s%%"
 }
