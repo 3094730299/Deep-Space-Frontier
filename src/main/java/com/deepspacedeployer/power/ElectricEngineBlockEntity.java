@@ -114,6 +114,12 @@ public class ElectricEngineBlockEntity extends GeneratingKineticBlockEntity
         return this.running;
     }
 
+    /** 给 Mekanism 兼容层用：直接设能量（夹到 0..容量） */
+    public void setEnergyDirect(long value) {
+        this.energy = (int) Math.max(0L, Math.min(ENERGY_CAPACITY, value));
+        setChanged();
+    }
+
     public int energy() {
         return this.energy;
     }
@@ -238,7 +244,7 @@ public class ElectricEngineBlockEntity extends GeneratingKineticBlockEntity
         }
         Direction facing = this.getBlockState().getValue(ElectricEngineBlock.FACING);
         // 2026-11-03 老板定：除了正面和背面，剩下的面（左右 + 上下）都能接电
-        return side != facing && side != facing.getOpposite();
+        return side != facing;   // 除正面外都接（背面留给传动杆，但电线接上来也允许）
     }
 
     @Override

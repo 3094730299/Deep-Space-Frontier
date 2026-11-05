@@ -21,6 +21,10 @@ public final class ModCapabilities {
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.ELECTRIC_ENGINE.get(),
                 (blockEntity, side) -> blockEntity.energyStorage(side));
         // 核燃料棒存储仓：Mekanism 热量（六面都提供，按相邻面传热）
+        // 基础电力发动机：Mekanism 电缆（IStrictEnergyHandler）
+        if (net.neoforged.fml.ModList.get().isLoaded("mekanism")) {
+            com.deepspacedeployer.power.ElectricEngineMekCompat.register(event);
+        }
         DeepSpaceDeployer.LOGGER.debug("[深空铸造体] 物品能力已注册");
     }
 
