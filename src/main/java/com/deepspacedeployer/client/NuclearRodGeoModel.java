@@ -10,7 +10,7 @@ import software.bernie.geckolib.model.DefaultedBlockGeoModel;
 public class NuclearRodGeoModel extends DefaultedBlockGeoModel<NuclearRodBlockEntity> {
 
     public NuclearRodGeoModel() {
-        super(ResourceLocation.fromNamespaceAndPath("deepspacedeployer", "nuclear_rod/1"));
+        super(ResourceLocation.fromNamespaceAndPath("deepspacedeployer", "nuclear_rod_1"));
     }
 
     @Override
@@ -18,7 +18,7 @@ public class NuclearRodGeoModel extends DefaultedBlockGeoModel<NuclearRodBlockEn
         BlockState state = animatable.getBlockState();
         int count = state.hasProperty(NuclearRodBlock.COUNT) ? state.getValue(NuclearRodBlock.COUNT) : 1;
         int model = Math.max(1, Math.min(15, count));
-        return ResourceLocation.fromNamespaceAndPath("deepspacedeployer", "nuclear_rod/" + model);
+        return ResourceLocation.fromNamespaceAndPath("deepspacedeployer", "nuclear_rod_" + model);
     }
 
     @Override

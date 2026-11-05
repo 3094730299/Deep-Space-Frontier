@@ -18,8 +18,14 @@ public class NuclearRodItem extends BlockItem {
     public InteractionResult place(BlockPlaceContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
+        if (!level.getBlockState(pos).canBeReplaced(context)) {
+            pos = pos.relative(context.getClickedFace());
+        }
         int count = Math.min(NuclearRodBlock.MAX_COUNT, context.getItemInHand().getCount());
         if (!level.getBlockState(pos).canBeReplaced(context)) {
+            return InteractionResult.FAIL;
+        }
+        if (!level.isEmptyBlock(pos) && !level.getBlockState(pos).canBeReplaced(context)) {
             return InteractionResult.FAIL;
         }
         if (!level.setBlock(pos, this.getBlock().defaultBlockState()
