@@ -1,5 +1,6 @@
 package com.deepspacedeployer.power;
 
+import com.deepspacedeployer.item.BasicBatteryItem;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -30,7 +31,8 @@ import org.jetbrains.annotations.Nullable;
  *
  * <ul>
  *   <li>比较器：电量 0~15 档</li>
- *   <li>扳手右键：切换<b>主动输出</b>（{@link #OUTPUT}）——开了以后每 tick 主动往相邻
+ *   <li>镐子挖掉 / 扳手 + 潜行右键拆进背包：<b>电量跟着物品走</b>（数据组件 {@code battery_energy}）</li>
+ *   <li>扳手右键（不潜行）：切换<b>主动输出</b>（{@link #OUTPUT}）——开了以后每 tick 主动往相邻
  *       能受电的方块推电，不用等电线来拉</li>
  * </ul>
  */
@@ -73,7 +75,7 @@ public class BasicBatteryBlock extends Block implements EntityBlock {
         return RenderShape.INVISIBLE;   // 交给 GeckoLib
     }
 
-    /** 扳手右键：切换主动输出（和发动机同一套扳手判定）。 */
+    /** 扳手右键：潜行 → 整台拆进背包；不潜行 → 切换主动输出。 */
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
                                               Player player, InteractionHand hand, BlockHitResult hit) {
@@ -81,6 +83,10 @@ public class BasicBatteryBlock extends Block implements EntityBlock {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
         if (!level.isClientSide) {
+            if (player.isShiftKeyDown()) {
+                dismantle(level, pos, state, player);
+                return ItemInteractionResult.sidedSuccess(false);
+            }
             BlockState next = state.setValue(OUTPUT, !state.getValue(OUTPUT));
             // flag 3 = 通知邻居 + 发客户端（比较器/渲染都要跟着变）
             level.setBlock(pos, next, 3);
@@ -91,6 +97,38 @@ public class BasicBatteryBlock extends Block implements EntityBlock {
             }
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /** 扳手 + 潜行：整台拆进背包，电量带走（背包满了就掉在脚下）。 */
+    private void dismantle(Level level, BlockPos pos, BlockState state, Player player) {
+        int energy = level.getBlockEntity(pos) instanceof BasicBatteryBlockEntity battery
+                ? battery.energy()
+                : 0;
+        ItemStack drop = BasicBatteryItem.withEnergy(
+                new ItemStack(com.deepspacedeployer.registry.ModItems.BASIC_BATTERY.get()), energy);
+        if (!player.getInventory().add(drop)) {
+            player.drop(drop, false);
+        }
+        level.removeBlock(pos, false);
+        level.playSound(null, pos, state.getSoundType().getBreakSound(),
+                net.minecraft.sounds.SoundSource.BLOCKS, 0.7F, 1.0F);
+    }
+
+    /**
+     * 镐子挖掉：掉一个"带着电量"的蓄电池物品。
+     *
+     * <p>掉落表现在是空的（原版掉落表拿不到方块实体里的电量），数量/内容在这里给。</p>
+     */
+    @Override
+    public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state,
+                              @Nullable BlockEntity blockEntity, ItemStack tool) {
+        super.playerDestroy(level, player, pos, state, blockEntity, tool);   // 统计 / 疲劳值
+        if (level.isClientSide || player.isCreative()) {
+            return;
+        }
+        int energy = blockEntity instanceof BasicBatteryBlockEntity battery ? battery.energy() : 0;
+        popResource(level, pos, BasicBatteryItem.withEnergy(
+                new ItemStack(com.deepspacedeployer.registry.ModItems.BASIC_BATTERY.get()), energy));
     }
 
     /** 比较器：电量 0~15 档，没装护目镜也能估个大概。 */

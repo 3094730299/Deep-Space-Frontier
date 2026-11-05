@@ -1,21 +1,5 @@
 {
   "type": "minecraft:block",
-  "pools": [
-    {
-      "rolls": 1.0,
-      "bonus_rolls": 0.0,
-      "conditions": [
-        {
-          "condition": "minecraft:survives_explosion"
-        }
-      ],
-      "entries": [
-        {
-          "type": "minecraft:item",
-          "name": "deepspacedeployer:basic_battery"
-        }
-      ]
-    }
-  ],
+  "pools": [],
   "random_sequence": "deepspacedeployer:blocks/basic_battery"
 }

@@ -37,10 +37,11 @@ public class OilTankItem extends BlockItem {
 
     @Override
     public net.minecraft.world.InteractionResult place(BlockPlaceContext context) {
+        // 先读组件：放完最后一个后手上这摞会变空，空的 ItemStack 就取不到组件了
+        FluidStack stored = context.getItemInHand().get(ModDataComponents.TANK_FLUID.get());
         net.minecraft.world.InteractionResult result = super.place(context);
         if (!context.getLevel().isClientSide
                 && context.getLevel().getBlockState(context.getClickedPos()).is(this.getBlock())) {
-            FluidStack stored = context.getItemInHand().get(ModDataComponents.TANK_FLUID.get());
             if (stored != null && !stored.isEmpty()) {
                 if (context.getLevel().getBlockEntity(context.getClickedPos()) instanceof OilTankBlockEntity tank) {
                     tank.getTank().setFluid(stored.copy());

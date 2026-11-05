@@ -1,8 +1,10 @@
 package com.deepspacedeployer.registry;
 
 import com.deepspacedeployer.DeepSpaceDeployer;
+import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -23,6 +25,13 @@ public final class ModDataComponents {
             TYPES.register("tank_fluid", () -> DataComponentType.<FluidStack>builder()
                     .persistent(FluidStack.CODEC)
                     .networkSynchronized(FluidStack.STREAM_CODEC)
+                    .build());
+
+    /** 蓄电池里存了多少 FE（拆下来带走，重新放下灌回去） */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> BATTERY_ENERGY =
+            TYPES.register("battery_energy", () -> DataComponentType.<Integer>builder()
+                    .persistent(Codec.INT)
+                    .networkSynchronized(ByteBufCodecs.VAR_INT)
                     .build());
 
     public static void register(IEventBus bus) {
