@@ -56,6 +56,7 @@ public final class ModCreativeTabs {
                         // 合并进来的模块：冲击钻 / 核燃料棒存储仓（2026-11-04 归并进主栏）
                         com.deepspacedeployer.impact.ImpactDrillRegistry.addToTab(output);
                         com.deepspacedeployer.nuclear.NuclearStorageModule.addToTab(output);
+                        output.accept(ModItems.BASIC_BATTERY.get());
                         // 基础电力发动机（2026-11-03）
                         output.accept(ModItems.ELECTRIC_ENGINE.get());
                         // 深空货币银行：全局功能方块（无公司、无等级）

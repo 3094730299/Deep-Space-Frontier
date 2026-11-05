@@ -25,7 +25,7 @@ import software.bernie.geckolib.util.GeckoLibUtil;
  * <ul>
  *   <li>转速：初始 16，扳手每档 ±1，范围 0~256</li>
  *   <li>耗电：{@code fe/t = 400 × speed / 16}（400 = 电动马达 40 FE/t 的 10 倍，线性增加）</li>
- *   <li>应力：10240 SU（电动马达 1024 的 10 倍）</li>
+ *   <li>应力：2048 SU（电动马达 1024 的 2 倍）</li>
  *   <li>没电 → 不输出转速（0 RPM）</li>
  *   <li>电力只从正面左边那一面输入</li>
  * </ul>
@@ -45,7 +45,7 @@ public class ElectricEngineBlockEntity extends GeneratingKineticBlockEntity
     public static final int INITIAL_SPEED = 16;
 
     /** 16 RPM 时的耗电（电动马达 40 FE/t × 10） */
-    public static final int BASE_FE_PER_TICK = 400;
+    public static final int BASE_FE_PER_TICK = 80;   // 原 400，按要求 ÷5
     /** 内部缓存（够撑 20 秒满速） */
     public static final int ENERGY_CAPACITY = 256 * 1000;
     public static final int MAX_RECEIVE = 20000;
@@ -193,7 +193,7 @@ public class ElectricEngineBlockEntity extends GeneratingKineticBlockEntity
     @Override
     public float calculateAddedStressCapacity() {
         // 电动马达 1024 SU × 10
-        return this.speed <= 0 ? 0F : 10240F;
+        return this.speed <= 0 ? 0F : 2048F;   // 原 10240，按要求 ÷5
     }
 
     @Override

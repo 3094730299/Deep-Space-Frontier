@@ -60,6 +60,12 @@ public final class ModBlockEntities {
 
 
     /** 酸蚀采集器 */
+    /** 基础蓄电池 */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.deepspacedeployer.power.BasicBatteryBlockEntity>>
+            BASIC_BATTERY = BLOCK_ENTITIES.register("basic_battery", () -> BlockEntityType.Builder.of(
+                    com.deepspacedeployer.power.BasicBatteryBlockEntity::new,
+                    ModBlocks.BASIC_BATTERY.get()).build(null));
+
     /** 核料棒堆 */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.deepspacedeployer.nuclear.NuclearRodBlockEntity>>
             NUCLEAR_ROD = BLOCK_ENTITIES.register("nuclear_rod", () -> BlockEntityType.Builder.of(

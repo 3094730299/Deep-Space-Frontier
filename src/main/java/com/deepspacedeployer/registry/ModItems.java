@@ -319,6 +319,11 @@ public final class ModItems {
             ITEMS.register("acid_sediment_dust", () -> new Item(new Item.Properties()));
 
     /** 酸蚀采集器（方块物品） */
+    /** 基础蓄电池 */
+    public static final DeferredHolder<Item, BlockItem> BASIC_BATTERY =
+            ITEMS.register("basic_battery",
+                    () -> new BlockItem(ModBlocks.BASIC_BATTERY.get(), new Item.Properties()));
+
     /** 核料棒（放下时按堆叠数量显示 1~16 根） */
     public static final DeferredHolder<Item, com.deepspacedeployer.nuclear.NuclearRodItem> NUCLEAR_ROD =
             ITEMS.register("nuclear_rod",

@@ -167,6 +167,15 @@ public final class ModBlocks {
     private ModBlocks() {
     }
     /** 酸蚀采集器：Create 应力驱动，挖坑里的酸蚀沉积物 */
+    /** 基础蓄电池（GeckoLib 模型） */
+    public static final DeferredHolder<Block, com.deepspacedeployer.power.BasicBatteryBlock> BASIC_BATTERY =
+            BLOCKS.register("basic_battery", () -> new com.deepspacedeployer.power.BasicBatteryBlock(
+                    Block.Properties.of()
+                            .mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                            .strength(3.0F)
+                            .requiresCorrectToolForDrops()
+                            .noOcclusion()));
+
     /** 核料棒堆（1~16 根，GeckoLib 模型） */
     public static final DeferredHolder<Block, com.deepspacedeployer.nuclear.NuclearRodBlock> NUCLEAR_ROD =
             BLOCKS.register("nuclear_rod", () -> new com.deepspacedeployer.nuclear.NuclearRodBlock(

@@ -21,7 +21,7 @@ public final class ElectricEngineMekCompat {
         // ① Mekanism 的"严格能量"接口（通用电缆走这个）
         event.registerBlockEntity(mekanism.common.capabilities.Capabilities.STRICT_ENERGY.block(),
                 ModBlockEntities.ELECTRIC_ENGINE.get(),
-                (blockEntity, side) -> blockEntity.isEnergySide(side) ? new Handler(blockEntity) : null);
+                (blockEntity, side) -> new Handler(blockEntity));
 
         // ② Mekanism 自己的 FE 接口（能量立方 / 线缆的 FE 侧走这个，和 NeoForge 的
         //    Capabilities.EnergyStorage.BLOCK 是两个不同的查询表，必须都注册）

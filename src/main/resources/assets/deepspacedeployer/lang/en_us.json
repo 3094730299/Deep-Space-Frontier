@@ -794,5 +794,7 @@
   "block.deepspacedeployer.deepslate_uranium_ore": "Deepslate Uranium Ore",
   "item.deepspacedeployer.raw_uranium": "Uranium Ore Chunk",
   "block.deepspacedeployer.nuclear_rod": "Nuclear Rods",
-  "item.deepspacedeployer.nuclear_rod": "Nuclear Rod"
+  "item.deepspacedeployer.nuclear_rod": "Nuclear Rod",
+  "block.deepspacedeployer.basic_battery": "Basic Battery",
+  "item.deepspacedeployer.basic_battery": "Basic Battery"
 }

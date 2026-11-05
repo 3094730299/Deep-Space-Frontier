@@ -19,7 +19,7 @@ public final class ModCapabilities {
                 (blockEntity, side) -> blockEntity);
         // 基础电力发动机：只从"正面左边"那一面接 FE
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.ELECTRIC_ENGINE.get(),
-                (blockEntity, side) -> blockEntity.energyStorage(side));
+                (blockEntity, side) -> blockEntity.energyStorage(side));   // 所有面都给（兼容各种线缆）
         // 核燃料棒存储仓：Mekanism 热量（六面都提供，按相邻面传热）
         // 基础电力发动机：Mekanism 电缆（IStrictEnergyHandler）
         if (net.neoforged.fml.ModList.get().isLoaded("mekanism")) {

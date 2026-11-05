@@ -794,5 +794,7 @@
   "block.deepspacedeployer.deepslate_uranium_ore": "深层铀矿",
   "item.deepspacedeployer.raw_uranium": "铀矿石",
   "block.deepspacedeployer.nuclear_rod": "核料棒",
-  "item.deepspacedeployer.nuclear_rod": "核料棒"
+  "item.deepspacedeployer.nuclear_rod": "核料棒",
+  "block.deepspacedeployer.basic_battery": "基础蓄电池",
+  "item.deepspacedeployer.basic_battery": "基础蓄电池"
 }
