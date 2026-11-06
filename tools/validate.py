@@ -199,6 +199,34 @@ def check_loot_tables():
     print("  掉落表检查完成（%d 份，掉出的物品 id 都已注册）" % total)
 
 
+def check_every_block_has_loot():
+    """每个方块都要有掉落表，而且**文件必须在 `loot_table/`（单数）目录里**。
+
+    拿真实事故换的：核燃料棒存储仓的掉落表被放在 `loot_tables/`（复数，1.20 的老目录名）里，
+    1.21 根本不读 → 那台机器挖掉什么都不掉（代码里也没有 `playerDestroy` 兜底）。
+    这条检查就是防这种"文件在但游戏找不到"的情况。
+    """
+    states = {os.path.basename(p)[:-5]
+              for p in glob.glob(os.path.join(ASSETS, "blockstates", "*.json"))}
+    loot_dir = os.path.join(DATA, "loot_table", "blocks")
+    loots = {os.path.basename(p)[:-5]
+             for p in glob.glob(os.path.join(loot_dir, "*.json"))}
+    machines = machine_variant_names()
+    missing = []
+    for name in sorted(states):
+        if name in FLUID_BLOCKS or name in loots:
+            continue
+        # 机器方块按"公司 / 等级"各一份掉落表（factory_core → factory_core_threshold）
+        if name in machines and any(v in loots for v in machines[name]):
+            continue
+        missing.append(name)
+    for name in missing:
+        err("%s 没有掉落表（data/deepspacedeployer/loot_table/blocks/%s.json 不存在）"
+            "—— 挖掉会什么都不掉" % (name, name))
+    if not missing:
+        print("  掉落表覆盖检查完成（%d 个方块都有）" % (len(states) - len(FLUID_BLOCKS)))
+
+
 def check_tool_tags():
     """
     方块必须在 mineable 标签里，否则"正确工具"判定永远为 false —— 即使有掉落表也什么都不掉。
@@ -206,8 +234,7 @@ def check_tool_tags():
     """
     blockstates = [os.path.basename(p)[:-5] for p in glob.glob(os.path.join(ASSETS, "blockstates", "*.json"))]
     # 流体方块用桶收集，不参与"挖掘判定"（没有掉落表、也不是用镐子挖的），跳过它们
-    fluid_blocks = {"corrosive_solution"}
-    blockstates = [n for n in blockstates if n not in fluid_blocks]
+    blockstates = [n for n in blockstates if n not in FLUID_BLOCKS]
     tag_dir = os.path.join(DATA, "tags", "block", "mineable")
     found = {}
     if os.path.isdir(tag_dir):
@@ -343,6 +370,9 @@ def check_worldgen():
 
 # 无归属、无等级的机器（全模组一件）—— 和 ModItems 里的注册规则保持一致
 UNOWNED_MACHINES = {"market", "buyer"}   # 2026-11-02: buyer drops by tier
+
+# 流体方块：用桶收，没有掉落表也不参与挖掘判定
+FLUID_BLOCKS = {"corrosive_solution"}
 
 
 def machine_sources():
@@ -508,6 +538,7 @@ def main():
     check_models()
     check_lang()
     check_loot_tables()
+    check_every_block_has_loot()
     check_tool_tags()
     check_machine_registrations()
     check_structures()
