@@ -195,6 +195,15 @@ public final class ModBlocks {
                             .requiresCorrectToolForDrops()
                             .noOcclusion()));
 
+    /** 铜线圈（方块形态）：发电机的转子零件，也能单独摆在地上 */
+    public static final DeferredHolder<Block, com.deepspacedeployer.power.CopperCoilBlock> COPPER_COIL =
+            BLOCKS.register("copper_coil", () -> new com.deepspacedeployer.power.CopperCoilBlock(
+                    Block.Properties.of()
+                            .mapColor(net.minecraft.world.level.material.MapColor.COLOR_ORANGE)
+                            .strength(2.0F)
+                            .requiresCorrectToolForDrops()
+                            .noOcclusion()));
+
     /** 铀矿（掉落物按原版矿石逻辑：精准采集掉方块，否则掉铀矿石） */
     public static final DeferredHolder<Block, Block> URANIUM_ORE = BLOCKS.register("uranium_ore",
             () -> new Block(Block.Properties.of()

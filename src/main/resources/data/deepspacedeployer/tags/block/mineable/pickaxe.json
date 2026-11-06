@@ -39,6 +39,7 @@
     "deepspacedeployer:deepslate_uranium_ore",
     "deepspacedeployer:nuclear_rod",
     "deepspacedeployer:basic_battery",
-    "deepspacedeployer:generator"
+    "deepspacedeployer:generator",
+    "deepspacedeployer:copper_coil"
   ]
 }

@@ -24,6 +24,7 @@ GEN = "4 100 4"
 MOTOR = "4 100 5"
 SHAFT = "4 100 3"
 BATTERY = "5 100 4"
+COIL = "6 100 4"
 
 GEN_STATE = "deepspacedeployer:generator[facing=north]"
 BATTERY_STATE = "deepspacedeployer:basic_battery[facing=north,output=false]"
@@ -162,6 +163,17 @@ def main():
     stress_off2 = rcon.num("data get block %s Network.AddedStress" % GEN)
     check("拆线圈后不再发电", energy4 <= energy3 + 1, "%s -> %s" % (energy3, energy4))
     check("拆线圈后应力=0", abs(stress_off2) < 0.01, "AddedStress=%s" % stress_off2)
+
+    print("⑦ 铜线圈方块：能摆在地上、镐子挖掉能掉回自己")
+    rcon.cmd("setblock %s air replace" % COIL, quiet=True)
+    rcon.cmd("setblock %s deepspacedeployer:copper_coil[facing=north] replace" % COIL)
+    block_data = rcon.cmd("data get block %s" % COIL)
+    check("铜线圈方块放得下（方块实体在）", "following block data" in block_data, block_data.strip())
+    rcon.cmd("kill @e[type=item]", quiet=True)
+    rcon.cmd("loot spawn %s mine %s minecraft:diamond_pickaxe" % (GEN, COIL))
+    time.sleep(1)
+    item = rcon.cmd("data get entity @e[type=item,limit=1] Item")
+    check("掉落表按镐子掉回铜线圈", "copper_coil" in item, item.strip())
 
     rcon.cmd("forceload remove 0 0", quiet=True)
     rcon.close()

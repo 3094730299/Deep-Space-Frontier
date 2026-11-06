@@ -355,9 +355,10 @@ public final class ModItems {
                     () -> new com.deepspacedeployer.item.GeneratorItem(
                             ModBlocks.GENERATOR.get(), new Item.Properties()));
 
-    /** 铜线圈：发电机的装配部件（手持右键装到发电机上） */
-    public static final DeferredHolder<Item, Item> COPPER_COIL =
-            ITEMS.register("copper_coil", () -> new Item(new Item.Properties()));
+    /** 铜线圈：发电机的装配部件；能单独摆在地上（方块形态走 GeckoLib，物品图标是 2D 图） */
+    public static final DeferredHolder<Item, BlockItem> COPPER_COIL =
+            ITEMS.register("copper_coil", () -> new BlockItem(
+                    ModBlocks.COPPER_COIL.get(), new Item.Properties()));
 
     public static final DeferredHolder<Item, BlockItem> ACID_HARVESTER =
             ITEMS.register("acid_harvester",

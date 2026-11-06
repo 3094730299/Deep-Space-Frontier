@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "deepspacedeployer:block/copper_coil_placeholder"
+    },
+    "facing=east": {
+      "model": "deepspacedeployer:block/copper_coil_placeholder",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "deepspacedeployer:block/copper_coil_placeholder",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "deepspacedeployer:block/copper_coil_placeholder",
+      "y": 270
+    }
+  }
+}

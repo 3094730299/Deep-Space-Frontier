@@ -84,6 +84,12 @@ public final class ModBlockEntities {
                     com.deepspacedeployer.power.GeneratorBlockEntity::new,
                     ModBlocks.GENERATOR.get()).build(null));
 
+    /** 铜线圈（方块形态，只为 GeckoLib 渲染） */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.deepspacedeployer.power.CopperCoilBlockEntity>>
+            COPPER_COIL = BLOCK_ENTITIES.register("copper_coil", () -> BlockEntityType.Builder.of(
+                    com.deepspacedeployer.power.CopperCoilBlockEntity::new,
+                    ModBlocks.COPPER_COIL.get()).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.deepspacedeployer.harvester.AcidHarvesterBlockEntity>>
             ACID_HARVESTER = BLOCK_ENTITIES.register("acid_harvester", () -> BlockEntityType.Builder.of(
                     com.deepspacedeployer.harvester.AcidHarvesterBlockEntity::new,

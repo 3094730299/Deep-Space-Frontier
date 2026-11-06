@@ -807,6 +807,7 @@
   "block.deepspacedeployer.generator": "Basic Generator",
   "item.deepspacedeployer.generator": "Basic Generator",
   "item.deepspacedeployer.copper_coil": "Copper Coil",
+  "block.deepspacedeployer.copper_coil": "Copper Coil",
   "deepspacedeployer.goggles.generator_speed": "Speed: %s RPM",
   "deepspacedeployer.goggles.generator_fe": "Generating: %s FE/t (cap %s FE/t)",
   "deepspacedeployer.goggles.generator_buffer": "Buffer: %s / %s FE",

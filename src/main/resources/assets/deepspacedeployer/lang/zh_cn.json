@@ -807,6 +807,7 @@
   "block.deepspacedeployer.generator": "基础发电机",
   "item.deepspacedeployer.generator": "基础发电机",
   "item.deepspacedeployer.copper_coil": "铜线圈",
+  "block.deepspacedeployer.copper_coil": "铜线圈",
   "deepspacedeployer.goggles.generator_speed": "转速：%s RPM",
   "deepspacedeployer.goggles.generator_fe": "发电：%s FE/t（接口上限 %s FE/t）",
   "deepspacedeployer.goggles.generator_buffer": "缓冲：%s / %s FE",
