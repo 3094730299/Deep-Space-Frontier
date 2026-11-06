@@ -23,6 +23,9 @@ public final class ModCapabilities {
         // 基础蓄电池：六面都能充能、都能放电
         event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.BASIC_BATTERY.get(),
                 (blockEntity, side) -> blockEntity.exposesEnergyTo(side) ? blockEntity : null);
+        // 基础发电机：只有相对 FACING 的左、右两面出电（背面接传动轴）
+        event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, ModBlockEntities.GENERATOR.get(),
+                (blockEntity, side) -> blockEntity.exposesEnergyTo(side) ? blockEntity : null);
         // 核燃料棒存储仓：Mekanism 热量（六面都提供，按相邻面传热）
         // 发动机 + 蓄电池：Mekanism 电缆（STRICT_ENERGY / ENERGY 两张表一起注册）
         if (net.neoforged.fml.ModList.get().isLoaded("mekanism")) {

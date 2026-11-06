@@ -106,9 +106,7 @@ public class BasicBatteryBlock extends Block implements EntityBlock {
                 : 0;
         ItemStack drop = BasicBatteryItem.withEnergy(
                 new ItemStack(com.deepspacedeployer.registry.ModItems.BASIC_BATTERY.get()), energy);
-        if (!player.getInventory().add(drop)) {
-            player.drop(drop, false);
-        }
+        com.deepspacedeployer.util.PlayerStash.give(player, drop);   // 塞背包，满了吐脚下
         level.removeBlock(pos, false);
         level.playSound(null, pos, state.getSoundType().getBreakSound(),
                 net.minecraft.sounds.SoundSource.BLOCKS, 0.7F, 1.0F);

@@ -59,6 +59,9 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.BASIC_BATTERY.get());
                         // 基础电力发动机（2026-11-03）
                         output.accept(ModItems.ELECTRIC_ENGINE.get());
+                        // 基础发电机 + 它的装配部件：铜线圈（2026-11-06）
+                        output.accept(ModItems.GENERATOR.get());
+                        output.accept(ModItems.COPPER_COIL.get());
                         // 深空货币银行：全局功能方块（无公司、无等级）
                         output.accept(ModItems.CURRENCY_BANK.get());
                         // 功能方块：有归属的机器只摆 DEFAULT 一套；收购机 3 个等级；

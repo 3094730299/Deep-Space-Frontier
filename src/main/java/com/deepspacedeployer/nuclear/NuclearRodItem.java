@@ -7,7 +7,10 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 
-/** 核料棒：一次放下整堆（最多 16 根），方块状态记录根数。 */
+/**
+ * 核料棒：一次放下整堆（最多 {@link NuclearRodBlock#MAX_COUNT} 根，物品本身只堆 16 根 ——
+ * 想插到 20 根得拿着核料棒右键点已经放下的那一堆）。
+ */
 public class NuclearRodItem extends BlockItem {
 
     public NuclearRodItem(net.minecraft.world.level.block.Block block, Properties properties) {

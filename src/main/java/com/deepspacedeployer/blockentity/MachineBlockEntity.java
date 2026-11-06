@@ -1,5 +1,6 @@
 package com.deepspacedeployer.blockentity;
 
+import com.deepspacedeployer.util.PlayerStash;
 import com.deepspacedeployer.Company;
 import com.deepspacedeployer.Config;
 import com.deepspacedeployer.DeepSpaceDeployer;
@@ -1203,9 +1204,7 @@ public class MachineBlockEntity extends BlockEntity implements WorldlyContainer,
             ReputationData.get(server).addSpent(account, company(), entry.price());
         }
         ItemStack result = entry.createStack();
-        if (!player.getInventory().add(result)) {
-            player.drop(result, false);
-        }
+        PlayerStash.give(player, result);          // 塞背包，满了吐脚下
         takeShopStock(entry);
         afterChange();
         broadcastShopData();

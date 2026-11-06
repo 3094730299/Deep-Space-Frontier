@@ -27,6 +27,7 @@ public final class MekEnergyCompat {
     public static void register(RegisterCapabilitiesEvent event) {
         registerAll(event, ModBlockEntities.ELECTRIC_ENGINE.get());
         registerAll(event, ModBlockEntities.BASIC_BATTERY.get());
+        registerAll(event, ModBlockEntities.GENERATOR.get());
     }
 
     /**

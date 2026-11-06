@@ -1,5 +1,6 @@
 package com.deepspacedeployer.market;
 
+import com.deepspacedeployer.util.PlayerStash;
 import com.deepspacedeployer.Company;
 import com.deepspacedeployer.blockentity.MachineBlockEntity;
 import com.deepspacedeployer.economy.CompanyFunds;
@@ -217,9 +218,7 @@ public final class MarketActions {
     private static void refund(ServerPlayer player, MachineBlockEntity machine, Listing listing,
                                Company company, PaymentService.Result payment) {
         if (listing.isBarter()) {
-            if (!player.getInventory().add(listing.barter().copyWithCount(listing.barterCount()))) {
-                player.drop(listing.barter().copyWithCount(listing.barterCount()), false);
-            }
+            PlayerStash.give(player, listing.barter().copyWithCount(listing.barterCount()));
         } else {
             PaymentService.refund(player, payment);
         }

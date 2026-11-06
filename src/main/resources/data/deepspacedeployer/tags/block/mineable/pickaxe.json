@@ -38,6 +38,7 @@
     "deepspacedeployer:uranium_ore",
     "deepspacedeployer:deepslate_uranium_ore",
     "deepspacedeployer:nuclear_rod",
-    "deepspacedeployer:basic_battery"
+    "deepspacedeployer:basic_battery",
+    "deepspacedeployer:generator"
   ]
 }

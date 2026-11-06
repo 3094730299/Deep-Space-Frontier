@@ -1,5 +1,6 @@
 package com.deepspacedeployer.blockentity;
 
+import com.deepspacedeployer.util.PlayerStash;
 import com.deepspacedeployer.Company;
 import com.deepspacedeployer.economy.CompanyFunds;
 import com.deepspacedeployer.economy.PaymentService;
@@ -139,9 +140,7 @@ public class UniversalTerminalBlockEntity extends BlockEntity implements GeoBloc
         }
         ReputationData.get(player.server).addSpent(account, company, entry.price());
         ItemStack result = entry.createStack();
-        if (!player.getInventory().add(result)) {
-            player.drop(result, false);
-        }
+        PlayerStash.give(player, result);          // 塞背包，满了吐脚下
         setChanged();
         player.displayClientMessage(Component.translatable("msg.deepspacedeployer.bought",
                 result.getHoverName(), entry.price(), player.getGameProfile().getName()), false);

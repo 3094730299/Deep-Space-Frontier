@@ -176,7 +176,7 @@ public final class ModBlocks {
                             .requiresCorrectToolForDrops()
                             .noOcclusion()));
 
-    /** 核料棒堆（1~16 根，GeckoLib 模型） */
+    /** 核料棒堆（1~20 根，GeckoLib 模型） */
     public static final DeferredHolder<Block, com.deepspacedeployer.nuclear.NuclearRodBlock> NUCLEAR_ROD =
             BLOCKS.register("nuclear_rod", () -> new com.deepspacedeployer.nuclear.NuclearRodBlock(
                     Block.Properties.of()
@@ -185,6 +185,15 @@ public final class ModBlocks {
                             .noOcclusion()
                             .noCollission()
                             .instabreak()));
+
+    /** 基础发电机（GeckoLib 模型 + 铜线圈装配；动能 → FE） */
+    public static final DeferredHolder<Block, com.deepspacedeployer.power.GeneratorBlock> GENERATOR =
+            BLOCKS.register("generator", () -> new com.deepspacedeployer.power.GeneratorBlock(
+                    Block.Properties.of()
+                            .mapColor(net.minecraft.world.level.material.MapColor.METAL)
+                            .strength(4.0F)
+                            .requiresCorrectToolForDrops()
+                            .noOcclusion()));
 
     /** 铀矿（掉落物按原版矿石逻辑：精准采集掉方块，否则掉铀矿石） */
     public static final DeferredHolder<Block, Block> URANIUM_ORE = BLOCKS.register("uranium_ore",

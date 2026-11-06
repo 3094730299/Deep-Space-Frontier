@@ -34,6 +34,20 @@ public final class ModDataComponents {
                     .networkSynchronized(ByteBufCodecs.VAR_INT)
                     .build());
 
+    /** 发电机：物品上记着"装着铜线圈"（整台拆下来再放回去，线圈不用重新装） */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> GENERATOR_COIL =
+            TYPES.register("generator_coil", () -> DataComponentType.<Boolean>builder()
+                    .persistent(Codec.BOOL)
+                    .networkSynchronized(ByteBufCodecs.BOOL)
+                    .build());
+
+    /** 发电机：内部缓冲还剩多少 FE（拆下来带走，重新放下灌回去） */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> GENERATOR_ENERGY =
+            TYPES.register("generator_energy", () -> DataComponentType.<Integer>builder()
+                    .persistent(Codec.INT)
+                    .networkSynchronized(ByteBufCodecs.VAR_INT)
+                    .build());
+
     public static void register(IEventBus bus) {
         TYPES.register(bus);
     }

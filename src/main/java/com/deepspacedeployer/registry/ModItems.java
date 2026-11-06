@@ -349,6 +349,16 @@ public final class ModItems {
                     () -> new com.deepspacedeployer.item.ElectricEngineItem(
                             ModBlocks.ELECTRIC_ENGINE.get(), new Item.Properties()));
 
+    /** 基础发电机（物品形态走 3D 模型；NBT 记线圈状态和电量） */
+    public static final DeferredHolder<Item, com.deepspacedeployer.item.GeneratorItem> GENERATOR =
+            ITEMS.register("generator",
+                    () -> new com.deepspacedeployer.item.GeneratorItem(
+                            ModBlocks.GENERATOR.get(), new Item.Properties()));
+
+    /** 铜线圈：发电机的装配部件（手持右键装到发电机上） */
+    public static final DeferredHolder<Item, Item> COPPER_COIL =
+            ITEMS.register("copper_coil", () -> new Item(new Item.Properties()));
+
     public static final DeferredHolder<Item, BlockItem> ACID_HARVESTER =
             ITEMS.register("acid_harvester",
                     () -> new BlockItem(ModBlocks.ACID_HARVESTER.get(), new Item.Properties()));

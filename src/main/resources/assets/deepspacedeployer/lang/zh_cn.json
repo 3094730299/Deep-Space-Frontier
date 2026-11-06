@@ -803,5 +803,19 @@
   "deepspacedeployer.goggles.battery_out_on": "主动输出：开（每 tick 向相邻设施推电）",
   "deepspacedeployer.goggles.battery_out_off": "主动输出：关（等外部线缆来取）",
   "msg.deepspacedeployer.battery_output_on": "蓄电池：主动输出 已开启",
-  "msg.deepspacedeployer.battery_output_off": "蓄电池：主动输出 已关闭"
+  "msg.deepspacedeployer.battery_output_off": "蓄电池：主动输出 已关闭",
+  "block.deepspacedeployer.generator": "基础发电机",
+  "item.deepspacedeployer.generator": "基础发电机",
+  "item.deepspacedeployer.copper_coil": "铜线圈",
+  "deepspacedeployer.goggles.generator_speed": "转速：%s RPM",
+  "deepspacedeployer.goggles.generator_fe": "发电：%s FE/t（接口上限 %s FE/t）",
+  "deepspacedeployer.goggles.generator_buffer": "缓冲：%s / %s FE",
+  "deepspacedeployer.goggles.generator_coil_on": "铜线圈：已装（接应力、正常发电）",
+  "deepspacedeployer.goggles.generator_coil_off": "铜线圈：未装（不接应力、不发电）",
+  "deepspacedeployer.goggles.generator_closed_loop": "⚠ 本网络里挂着电动发动机：闭环转一圈只剩 0.56 FE",
+  "msg.deepspacedeployer.generator_locked": "装配动画播放中，等它播完",
+  "msg.deepspacedeployer.generator_has_coil": "这台发电机已经装着线圈了",
+  "msg.deepspacedeployer.generator_no_coil": "这台发电机没装线圈（手持铜线圈右键装上）",
+  "msg.deepspacedeployer.generator_coil_install": "铜线圈 装上了",
+  "msg.deepspacedeployer.generator_coil_remove": "铜线圈 拆下了"
 }

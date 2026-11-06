@@ -803,5 +803,19 @@
   "deepspacedeployer.goggles.battery_out_on": "Active output: on (pushes to neighbours)",
   "deepspacedeployer.goggles.battery_out_off": "Active output: off (waits for cables)",
   "msg.deepspacedeployer.battery_output_on": "Battery: active output ON",
-  "msg.deepspacedeployer.battery_output_off": "Battery: active output OFF"
+  "msg.deepspacedeployer.battery_output_off": "Battery: active output OFF",
+  "block.deepspacedeployer.generator": "Basic Generator",
+  "item.deepspacedeployer.generator": "Basic Generator",
+  "item.deepspacedeployer.copper_coil": "Copper Coil",
+  "deepspacedeployer.goggles.generator_speed": "Speed: %s RPM",
+  "deepspacedeployer.goggles.generator_fe": "Generating: %s FE/t (cap %s FE/t)",
+  "deepspacedeployer.goggles.generator_buffer": "Buffer: %s / %s FE",
+  "deepspacedeployer.goggles.generator_coil_on": "Copper coil: installed (takes stress, generates)",
+  "deepspacedeployer.goggles.generator_coil_off": "Copper coil: missing (no stress, no power)",
+  "deepspacedeployer.goggles.generator_closed_loop": "! Network also has an electric engine: a closed loop keeps only 0.56 FE",
+  "msg.deepspacedeployer.generator_locked": "Assembly animation playing, wait for it to finish",
+  "msg.deepspacedeployer.generator_has_coil": "This generator already has a coil",
+  "msg.deepspacedeployer.generator_no_coil": "No coil installed (right-click with a copper coil)",
+  "msg.deepspacedeployer.generator_coil_install": "Copper coil installed",
+  "msg.deepspacedeployer.generator_coil_remove": "Copper coil removed"
 }

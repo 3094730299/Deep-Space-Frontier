@@ -366,6 +366,8 @@ public final class ClientSetup {
                 ctx -> new com.deepspacedeployer.client.NuclearRodRenderer());
         event.registerBlockEntityRenderer(com.deepspacedeployer.registry.ModBlockEntities.ELECTRIC_ENGINE.get(),
                     ctx -> new com.deepspacedeployer.client.ElectricEngineRenderer());
+        event.registerBlockEntityRenderer(com.deepspacedeployer.registry.ModBlockEntities.GENERATOR.get(),
+                ctx -> new com.deepspacedeployer.client.GeneratorRenderer());
         }
     }
 

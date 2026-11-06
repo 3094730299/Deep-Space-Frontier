@@ -47,6 +47,18 @@
     },
     "count=16": {
       "model": "deepspacedeployer:block/nuclear_rod"
+    },
+    "count=17": {
+      "model": "deepspacedeployer:block/nuclear_rod"
+    },
+    "count=18": {
+      "model": "deepspacedeployer:block/nuclear_rod"
+    },
+    "count=19": {
+      "model": "deepspacedeployer:block/nuclear_rod"
+    },
+    "count=20": {
+      "model": "deepspacedeployer:block/nuclear_rod"
     }
   }
 }

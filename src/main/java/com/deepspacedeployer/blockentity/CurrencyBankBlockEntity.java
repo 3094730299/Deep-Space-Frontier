@@ -1,5 +1,6 @@
 package com.deepspacedeployer.blockentity;
 
+import com.deepspacedeployer.util.PlayerStash;
 import com.deepspacedeployer.Company;
 import com.deepspacedeployer.economy.CurrencyDenomination;
 import com.deepspacedeployer.economy.PlayerAccounts;
@@ -120,9 +121,7 @@ public class CurrencyBankBlockEntity extends BlockEntity {
             return 0L;
         }
         for (ItemStack stack : plan) {
-            if (!player.getInventory().add(stack)) {
-                player.drop(stack, false);
-            }
+            PlayerStash.give(player, stack);      // 塞背包，满了吐脚下
         }
         return total;
     }
