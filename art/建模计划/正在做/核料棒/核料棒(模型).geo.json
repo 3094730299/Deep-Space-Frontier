@@ -1,0 +1,168 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.unknown",
+				"texture_width": 32,
+				"texture_height": 32,
+				"visible_bounds_width": 2,
+				"visible_bounds_height": 2.5,
+				"visible_bounds_offset": [0, 0.75, 0]
+			},
+			"bones": [
+				{
+					"name": "rod1",
+					"pivot": [0, 0, 0],
+					"cubes": [
+						{"origin": [-1, 0, -6], "size": [2, 2, 12], "pivot": [0, 1, 0], "rotation": [0, 180, 0], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod2",
+					"pivot": [-3, 0, 0],
+					"cubes": [
+						{"origin": [-4, 0, -6], "size": [2, 2, 12], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod3",
+					"pivot": [3, 0, 0],
+					"cubes": [
+						{"origin": [2, 0, -6], "size": [2, 2, 12], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod4",
+					"pivot": [-6, 0, 0],
+					"cubes": [
+						{"origin": [-7, 0, -6], "size": [2, 2, 12], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod5",
+					"pivot": [6, 0, 0],
+					"cubes": [
+						{"origin": [5, 0, -6], "size": [2, 2, 12], "pivot": [6, 1, 0], "rotation": [0, 180, 0], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod6",
+					"pivot": [0, 3, 0],
+					"rotation": [0, 90, 0],
+					"cubes": [
+						{"origin": [-1, 2, -6], "size": [2, 2, 12], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod7",
+					"pivot": [0, 2, -3],
+					"rotation": [0, -90, 0],
+					"cubes": [
+						{"origin": [-1, 2, -9], "size": [2, 2, 12], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod8",
+					"pivot": [0, 2, 3],
+					"rotation": [0, -90, 0],
+					"cubes": [
+						{"origin": [-1, 2, -3], "size": [2, 2, 12], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod9",
+					"pivot": [0, 5, 0],
+					"cubes": [
+						{"origin": [-1, 4, -6], "size": [2, 2, 12], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod10",
+					"pivot": [-3, 5, 0],
+					"cubes": [
+						{"origin": [-4, 4, -6], "size": [2, 2, 12], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod11",
+					"pivot": [3, 4, 0],
+					"rotation": [0, 180, 0],
+					"cubes": [
+						{"origin": [2, 4, -6], "size": [2, 2, 12], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod12",
+					"pivot": [0, 6, 0],
+					"rotation": [0, -90, 0],
+					"cubes": [
+						{"origin": [-1, 6, -6], "size": [2, 2, 12], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod13",
+					"pivot": [0, 7, -3],
+					"rotation": [0, 90, 0],
+					"cubes": [
+						{"origin": [-1, 6, -9], "size": [2, 2, 12], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod14",
+					"pivot": [0, 6, 3],
+					"rotation": [0, -90, 0],
+					"cubes": [
+						{"origin": [-1, 6, -3], "size": [2, 2, 12], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod15",
+					"pivot": [0, 9, 0],
+					"cubes": [
+						{"origin": [-1, 8, -6], "size": [2, 2, 12], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod16",
+					"pivot": [-3, 9, 0],
+					"cubes": [
+						{"origin": [-4, 8, -6], "size": [2, 2, 12], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod17",
+					"pivot": [9, 8, 0],
+					"rotation": [0, 180, 0],
+					"cubes": [
+						{"origin": [14, 8, -6], "size": [2, 2, 12], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod18",
+					"pivot": [0, 10, -6],
+					"rotation": [0, -90, 0],
+					"cubes": [
+						{"origin": [5, 10, -12], "size": [2, 2, 12], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod19",
+					"pivot": [0, 10, -9],
+					"rotation": [0, -90, 0],
+					"cubes": [
+						{"origin": [5, 10, -15], "size": [2, 2, 12], "uv": [0, 0]}
+					]
+				},
+				{
+					"name": "rod20",
+					"pivot": [0, 11, 3],
+					"rotation": [0, 90, 0],
+					"cubes": [
+						{"origin": [-1, 10, -3], "size": [2, 2, 12], "uv": [0, 0]}
+					]
+				}
+			]
+		}
+	]
+}
