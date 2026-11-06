@@ -27,15 +27,29 @@ import java.util.Locale;
 /**
  * 基础发电机：把 Create 的动能换成 FE（{@link KineticBlockEntity} = 吃应力的从动件）。
  *
- * <h2>数值（老板 2026-11-06 拍板，别改成 5 倍，理由见 docs/交接）</h2>
+ * <h2>数值（2026-11-07 重算，为什么是这个数看下面的“闭环”一节）</h2>
  * <table border="1">
  *   <tr><th>项</th><th>值</th></tr>
- *   <tr><td>应力消耗</td><td>{@link #STRESS_PER_RPM} SU/RPM（256 RPM 时 49,152 SU）</td></tr>
- *   <tr><td>发电量</td><td>{@code 4.21875 × |speed|} FE/t（256 RPM 时 1080 FE/t）</td></tr>
+ *   <tr><td>应力消耗</td><td>{@link #STRESS_PER_RPM} SU/RPM（256 RPM 时 131,072 SU）</td></tr>
+ *   <tr><td>发电量</td><td>{@code 0.75 × |speed|} FE/t（256 RPM 时 192 FE/t）</td></tr>
  *   <tr><td>内部缓冲</td><td>{@link #ENERGY_CAPACITY} FE</td></tr>
  *   <tr><td>最大输出</td><td>{@link #MAX_OUTPUT} FE/t（四面合计）</td></tr>
- *   <tr><td>闭环比</td><td>192 ÷ 4.21875 = <b>45.5 SU·RPM/FE</b> &gt; 发动机的 25.6 → 接发动机只会越跑越空</td></tr>
+ *   <tr><td>一台电动发动机能带</td><td>1024 ÷ 512 = <b>2 台</b></td></tr>
+ *   <tr><td>闭环一圈</td><td>2 台 × 0.75 = 1.5 FE/t ÷ 发动机 2.5 FE/t = <b>只剩 60%（每圈亏 40%）</b></td></tr>
  * </table>
+ *
+ * <h2>闭环的正确算法（2026-11-07 修正，以前那套算错了）</h2>
+ * <p>Create 的应力容量和应力消耗都是<b>每 RPM</b> 的量，真正结算时还要乘
+ * {@code |speed|}（{@code getActualCapacityOf = capacity × |speed|}）。所以闭环比例<b>与转速无关</b>，
+ * 只看“每 SU/RPM 能换多少 FE”：</p>
+ * <pre>
+ *   电动发动机： 1024 SU/RPM ÷ (40 FE/t ÷ 16 RPM = 2.5 FE/t 每 RPM) = 409.6（SU/RPM）/（FE/t）
+ *   本发电机： 512 SU/RPM ÷ 0.75 FE/t 每 RPM = 682.7（SU/RPM）/（FE/t）
+ * </pre>
+ * <p>判断准则<b>只有一条</b>：发电机的 『SU·RPM 每 FE』必须 <b>&gt;</b> 发动机的
+ * <b>409.6</b>（不是以前写的 25.6 —— 那个数字把发动机的 FE 当成了“每 tick”而不是
+ * “每 tick 每 RPM”，算出来 45.5 &gt; 25.6 好像安全，实际上是 <b>9 倍永动</b>，
+ * 老板实测“电表倒转”就是这个原因）。</p>
  *
  * <h2>铜线圈（装配系统）</h2>
  * <ul>
@@ -51,11 +65,22 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
 
     // ---------------- 数值 ----------------
 
-    /** 应力消耗（SU/RPM）= CC&amp;A 交流发电机的 3 倍（64 × 3） */
-    public static final float STRESS_PER_RPM = 192F;
+    /**
+     * 应力消耗（SU/RPM）。
+     *
+     * <p>2026-11-07：192 → <b>512</b>。单台发电机变“重”了（一台电动发动机的容量
+     * 1024 SU/RPM 恰好带 <b>2 台</b>），为的是让发电量不用砍到废铁就能把闭环做亏。
+     * 理由见类注释里的“闭环的正确算法”。</p>
+     */
+    public static final float STRESS_PER_RPM = 512F;
 
-    /** 每 RPM 每 tick 发多少 FE = 1.40625 × 3（1.40625 = CC&amp;A 的 360 FE/t ÷ 256 RPM） */
-    public static final double FE_PER_TICK_PER_RPM = 4.21875D;
+    /**
+     * 每 RPM 每 tick 发多少 FE。
+     *
+     * <p>2026-11-07：4.21875 → <b>0.75</b>。和上面的 512 SU/RPM 配起来，
+     * 发电机的“SU·RPM 每 FE” = 682.7 &gt; 发动机的 409.6，闭环一圈只剩 60%。</p>
+     */
+    public static final double FE_PER_TICK_PER_RPM = 0.75D;
 
     /** 内部缓冲（与电动发动机同量级） */
     public static final int ENERGY_CAPACITY = 256_000;
@@ -98,7 +123,7 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
     private boolean coil;
     /** 内部 FE 缓冲 */
     private int energy;
-    /** 发电量的小数零头（4.21875 FE/t 不是整数，攒够 1 再进缓冲，长时间不丢速率） */
+    /** 发电量的小数零头（0.75 FE/t 是小数，攒够 1 再进缓冲，长时间不丢速率） */
     private double genCarry;
     /** 这一 tick 已经放出去多少 FE（主推 + 外部来拉共用一个预算） */
     private int outputThisTick;
@@ -241,7 +266,7 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
         syncEnergy();
     }
 
-    /** 发电：{@code 4.21875 × |speed|} FE/t 灌进缓冲（反转照常发电，取绝对值）。 */
+    /** 发电：{@code 0.75 × |speed|} FE/t 灌进缓冲（反转照常发电，取绝对值）。 */
     private void generate() {
         if (!this.coil) {
             this.genCarry = 0.0D;
