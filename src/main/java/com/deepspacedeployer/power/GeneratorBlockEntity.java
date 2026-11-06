@@ -10,6 +10,9 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.energy.IEnergyStorage;
 import software.bernie.geckolib.animatable.GeoAnimatable;
 import software.bernie.geckolib.animatable.instance.AnimatableInstanceCache;
 import software.bernie.geckolib.animation.AnimatableManager;
@@ -30,7 +33,7 @@ import java.util.Locale;
  *   <tr><td>应力消耗</td><td>{@link #STRESS_PER_RPM} SU/RPM（256 RPM 时 49,152 SU）</td></tr>
  *   <tr><td>发电量</td><td>{@code 4.21875 × |speed|} FE/t（256 RPM 时 1080 FE/t）</td></tr>
  *   <tr><td>内部缓冲</td><td>{@link #ENERGY_CAPACITY} FE</td></tr>
- *   <tr><td>最大输出</td><td>{@link #MAX_OUTPUT} FE/t（左右两面合计）</td></tr>
+ *   <tr><td>最大输出</td><td>{@link #MAX_OUTPUT} FE/t（四面合计）</td></tr>
  *   <tr><td>闭环比</td><td>192 ÷ 4.21875 = <b>45.5 SU·RPM/FE</b> &gt; 发动机的 25.6 → 接发动机只会越跑越空</td></tr>
  * </table>
  *
@@ -57,7 +60,7 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
     /** 内部缓冲（与电动发动机同量级） */
     public static final int ENERGY_CAPACITY = 256_000;
 
-    /** 最大输出（左右两面合计，与蓄电池一致） */
+    /** 最大输出（四面合计，与蓄电池一致） */
     public static final int MAX_OUTPUT = 2_000;
 
     /** 装 / 拆动画的长度：0.5 秒 = 10 tick */
@@ -97,7 +100,7 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
     private int energy;
     /** 发电量的小数零头（4.21875 FE/t 不是整数，攒够 1 再进缓冲，长时间不丢速率） */
     private double genCarry;
-    /** 这一 tick 已经放出去多少 FE（两面共用一个预算） */
+    /** 这一 tick 已经放出去多少 FE（主推 + 外部来拉共用一个预算） */
     private int outputThisTick;
 
     /** 动画状态（{@link #ANIM_NONE} / {@link #ANIM_INSTALL} / {@link #ANIM_REMOVE}），只发给客户端，不落盘 */
@@ -233,6 +236,7 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
         }
         finishAnimationIfDue();
         generate();
+        pushToNeighbours();
         checkClosedLoop();
         syncEnergy();
     }
@@ -302,13 +306,23 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
 
     // ---------------- 电力（FE） ----------------
 
-    /** 输出面：相对 {@code FACING} 的左、右两面（背面接传动轴）。 */
-    public static boolean isOutputSide(BlockState state, Direction side) {
+    /**
+     * 传动轴面（正 / 背面）：和 {@code FACING} 同轴的那两面 —— 这两面不给电，只进动能。
+     */
+    public static boolean isShaftSide(BlockState state, Direction side) {
+        if (side == null) {
+            return false;
+        }
         if (!(state.getBlock() instanceof GeneratorBlock)) {
             return false;
         }
         Direction facing = state.getValue(GeneratorBlock.HORIZONTAL_FACING);
-        return side == facing.getClockWise() || side == facing.getCounterClockWise();
+        return side.getAxis() == facing.getAxis();
+    }
+
+    /** 输出面：<b>除了两个轴面以外的四面</b>（左右 + 上下）—— 老板 2026-11-06 要求两侧必须能出电。 */
+    public static boolean isOutputSide(BlockState state, Direction side) {
+        return side != null && !isShaftSide(state, side);
     }
 
     @Override
@@ -340,6 +354,60 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
     /** 只出电，不收电（想储电请接基础蓄电池）。 */
     @Override
     public int receiveEnergy(int toReceive, boolean simulate) {
+        return 0;
+    }
+
+    /**
+     * 主动往相邻的储电方块推电（<b>和蓄电池的"主动输出"同一个套路</b>）。
+     *
+     * <p>为什么光有 capability 不够：CC&amp;A 的连接器 / Mek 的线缆各有 Push/Pull 模式，
+     * 配错了就是一瓦都不过去（老板实测反馈"两侧没法输出电力"）。这里干脆贴上来就给，
+     * 贴着放一块蓄电池就能看到它在充电，不用配线。</p>
+     *
+     * <p>只从输出面（非轴面）推，总量仍然受 {@link #MAX_OUTPUT} 限制 ——
+     * 和外部线缆来拉共用同一个 {@code outputThisTick} 预算。</p>
+     */
+    private void pushToNeighbours() {
+        if (this.level == null || this.energy <= 0) {
+            return;
+        }
+        int budget = MAX_OUTPUT - this.outputThisTick;
+        for (Direction side : Direction.values()) {
+            if (budget <= 0 || this.energy <= 0) {
+                break;
+            }
+            if (!isOutputSide(getBlockState(), side)) {
+                continue;
+            }
+            BlockPos target = this.worldPosition.relative(side);
+            if (!this.level.isLoaded(target)) {
+                continue;
+            }
+            int sent = pushTo(target, side.getOpposite(), Math.min(budget, this.energy));
+            if (sent > 0) {
+                this.energy -= sent;
+                this.outputThisTick += sent;
+                budget -= sent;
+                setChanged();
+            }
+        }
+    }
+
+    /** 先查 NeoForge 的 FE 表，查不到再查 Mek 的（Mek 的机器/线缆只认自己那张表）。 */
+    private int pushTo(BlockPos target, Direction face, int amount) {
+        if (amount <= 0) {
+            return 0;
+        }
+        IEnergyStorage sink = this.level.getCapability(Capabilities.EnergyStorage.BLOCK, target, face);
+        if (sink != null && sink.canReceive()) {
+            int accepted = sink.receiveEnergy(amount, false);
+            if (accepted > 0) {
+                return accepted;
+            }
+        }
+        if (ModList.get().isLoaded("mekanism")) {
+            return MekEnergyCompat.pushInto(this.level, target, face, amount);
+        }
         return 0;
     }
 

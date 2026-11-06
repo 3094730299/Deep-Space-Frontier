@@ -28,8 +28,9 @@ import org.jetbrains.annotations.Nullable;
  * 基础发电机（动能 → FE）。
  *
  * <ul>
- *   <li>水平朝向 {@code FACING}：<b>背面</b>（{@code FACING.getOpposite()}）接传动轴</li>
- *   <li>电力从<b>左右两面</b>输出（相对 {@code FACING}），背面是轴、不给电</li>
+ *   <li>水平朝向 {@code FACING}：<b>正、背两面都接传动轴</b>（同一根轴，可以串在轴线上，
+ *       本质就是个传动杆）</li>
+ *   <li>电力从除轴面以外的四面输出（左右 + 上下），并且每 tick 主动往邻居推电</li>
  *   <li><b>手持铜线圈右键</b>：播"装"动画 → 装上（之后才接应力、才发电）</li>
  *   <li><b>扳手右键（不潜行）</b>：播"拆"动画 → 铜线圈进背包</li>
  *   <li><b>扳手 + 潜行右键</b>：整台拆成一个物品（线圈状态 / 电量都带走）</li>
@@ -52,10 +53,16 @@ public class GeneratorBlock extends HorizontalKineticBlock implements IBE<Genera
         return state.getValue(HORIZONTAL_FACING).getAxis();
     }
 
-    /** 传动轴只从<b>背面</b>接（正面是"看"的那一面） */
+    /**
+     * <b>前后两面都接传动轴</b>（老板 2026-11-06：本质就是个传动杆，要能串在轴线上）。
+     *
+     * <p>所以只有和 {@code FACING} 同轴的两面（正面 / 背面）是轴的进出口，
+     * 剩下四面（左右 + 上下）都是电力输出面 —— 见
+     * {@link GeneratorBlockEntity#exposesEnergyTo}。</p>
+     */
     @Override
     public boolean hasShaftTowards(LevelReader level, BlockPos pos, BlockState state, Direction face) {
-        return face == state.getValue(HORIZONTAL_FACING).getOpposite();
+        return face.getAxis() == state.getValue(HORIZONTAL_FACING).getAxis();
     }
 
     /** 世界里的模型由 GeckoLib 渲染器画，方块本体不画 */
