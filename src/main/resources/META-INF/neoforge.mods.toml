@@ -53,8 +53,6 @@ type = "required"
 versionRange = "[4.9.3,5.0)"
 ordering = "AFTER"
 side = "BOTH"
-ordering = "AFTER"
-side = "BOTH"
 
 [[dependencies.${mod_id}]]
 modId = "aeronautics"
