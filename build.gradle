@@ -27,6 +27,9 @@ repositories {
     maven { name = 'RyanHCode (Sable/Aeronautics)'; url = 'https://maven.ryanhcode.dev/releases' }
     maven { name = 'ithundxr (Registrate)'; url = 'https://maven.ithundxr.dev/snapshots' }
     maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' }
+    // 项目内本地 maven：给需要 Jar-in-Jar 的模组依赖提供规范的 group:artifact:version
+    // （libs/local-maven 里放 jar + 手写 pom；离线可构建，不依赖外部仓库）
+    maven { name = 'LocalLibs'; url = uri('libs/local-maven') }
     mavenCentral()
 }
 
@@ -107,8 +110,18 @@ compileOnly files('libs/sable.jar')
     compileOnly files('libs/Registrate-MC1.21-1.3.0+67.jar')
 
     // GeckoLib：通用终端的模型与动画（几何/动画都用官方导出器的产物）。
-    // 运行期由整合包提供，所以是 compileOnly。
-    compileOnly files("libs/geckolib-neoforge-1.21.1-4.9.3.jar")
+    // 编译走本地 maven 坐标；同时用 Jar-in-Jar 打进我们的 jar —— 玩家不用自己装。
+    // 整合包里已经有 GeckoLib 时，FML 的 JiJ 会按版本协商取高的那个，不会双份加载。
+    // strictly [4.0,5.0)：1.21.1 这条线只认 4.x，超出范围在加载期明确报错，而不是运行时炸。
+    compileOnly('software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.3')
+    // JiJ 带上 4.9.3，范围卡在 4.x：我们是对着 4.9.3 编译的，5.x 不保证 API 兼容。
+    // （libs/local-maven 里有 maven-metadata.xml，所以区间解析在本地仓库也能工作）
+    jarJar('software.bernie.geckolib:geckolib-neoforge-1.21.1:4.9.3') {
+        version {
+            prefer '4.9.3'
+            strictly '[4.9.3,5.0)'
+        }
+    }
     // compileOnly("com.simibubi.create:create-1.21.1:6.0.10-280:slim") { transitive = false }
     // compileOnly("dev.ryanhcode.sable:sable-neoforge-1.21.1:2.0.6")
 

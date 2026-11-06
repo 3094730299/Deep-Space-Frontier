@@ -42,14 +42,17 @@ versionRange = "[6.0.0,)"
 ordering = "AFTER"
 side = "BOTH"
 
-# ---------------- 可选联动（装了才启用对应功能） ----------------
-# GeckoLib：收购投送机 / 载具打印机 / 通用终端的模型与动画都靠它渲染。
-# 设成 optional —— 没装也能进游戏，只是这三个方块退回原版方块模型
-# （代码里用 ModList.isLoaded("geckolib") 判断，见 UniversalTerminalGeoSetup.available()）。
+# ---------------- 内嵌前置（Jar-in-Jar） ----------------
+# GeckoLib：发动机 / 蓄电池 / 核料棒的方块实体直接 implements GeoAnimatable，
+# 收购投送机 / 载具打印机 / 通用终端也靠它渲染 —— 没有它就是类加载失败，所以是 required。
+# 现在用 Jar-in-Jar 把 4.9.3 打进我们的 jar：玩家不用自己装；
+# 整合包里已经有 GeckoLib 时，FML 按版本协商取高的那个，只会加载一份。
 [[dependencies.${mod_id}]]
 modId = "geckolib"
-type = "optional"
-versionRange = "[4.0.0,)"
+type = "required"
+versionRange = "[4.9.3,5.0)"
+ordering = "AFTER"
+side = "BOTH"
 ordering = "AFTER"
 side = "BOTH"
 
