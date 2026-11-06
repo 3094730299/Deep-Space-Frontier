@@ -53,7 +53,9 @@ import java.util.Locale;
  *
  * <h2>铜线圈（装配系统）</h2>
  * <ul>
- *   <li><b>没装线圈 = 不接应力（{@code calculateStressApplied() == 0}）、不发电、转子不转</b></li>
+ *   <li><b>没装线圈 = 中间没有传动杆</b>：前后两面都<b>不接轴</b>（
+ *       {@link GeneratorBlock#hasShaftTowards}）、不接应力（{@code calculateStressApplied() == 0}）、
+ *       不发电、转子不转，整条轴线在它这里断开</li>
  *   <li>手持铜线圈右键 → 播 {@code 装} 动画（0.5 秒）→ 播完才真的"装上"</li>
  *   <li>扳手右键（不潜行）→ 播 {@code 拆} 动画 → 播完线圈进背包</li>
  *   <li>动画期间<b>锁交互</b>（{@link #isAnimationLocked()}），右键一律不响应</li>
@@ -119,8 +121,10 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
 
     // ---------------- 状态 ----------------
 
-    /** 铜线圈装没装上（落盘；装了才接应力、才发电） */
-    private boolean coil;
+    /*
+     * ⚠️ 线圈状态不在这里，在 **方块状态** {@link GeneratorBlock#COIL} 里（因为它决定
+     * 传动轴接不接）；读用 {@link #isCoilInstalled()}。
+     */
     /** 内部 FE 缓冲 */
     private int energy;
     /** 发电量的小数零头（0.75 FE/t 是小数，攒够 1 再进缓冲，长时间不丢速率） */
@@ -130,7 +134,7 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
 
     /** 动画状态（{@link #ANIM_NONE} / {@link #ANIM_INSTALL} / {@link #ANIM_REMOVE}），只发给客户端，不落盘 */
     private int animId = ANIM_NONE;
-    /** 动画结束的 tick（服务端），到了才把 {@link #coil} 落到 {@link #pendingCoil} */
+    /** 动画结束的 tick（服务端），到了才把 方块状态落到 {@link #pendingCoil} */
     private long animEndTick;
     /** 动画结束后线圈要变成的状态 */
     private boolean pendingCoil;
@@ -149,7 +153,10 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
     // ---------------- 铜线圈 ----------------
 
     public boolean isCoilInstalled() {
-        return this.coil;
+        // 优先读世界里的真实状态（BE 缓存的 blockState 可能被 setblock 之类改过而没刷新）；
+        // 物品栗里的假方块实体没有 level，就用构造时给的状态
+        BlockState state = this.level != null ? this.level.getBlockState(this.worldPosition) : getBlockState();
+        return state.hasProperty(GeneratorBlock.COIL) && state.getValue(GeneratorBlock.COIL);
     }
 
     /**
@@ -159,7 +166,7 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
      * 装动画中目标是"有线圈"（线圈已经在动画开始时扣掉了）—— 两边都不会刷出两份线圈。</p>
      */
     public boolean effectiveCoil() {
-        return this.animId == ANIM_NONE ? this.coil : this.pendingCoil;
+        return this.animId == ANIM_NONE ? isCoilInstalled() : this.pendingCoil;
     }
 
     /** 动画正在播（0.5 秒）→ 这段时间不接受任何右键。 */
@@ -185,41 +192,61 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
 
     /** 放下 / 读档时直接给定线圈状态（不播动画）。 */
     public void setCoilInstalled(boolean value) {
-        if (this.coil == value) {
+        if (isCoilInstalled() == value) {
             return;
         }
         applyCoil(value);
     }
 
+    /**
+     * 线圈状态变了 → 翻方块状态（应力、轴的连接、客户端同步全跟着走）。
+     *
+     * <p>⚠️ 别再手写 {@code KineticNetwork.updateStressFor(...)} 那一套：现在线圈状态是方块状态，
+     * {@link KineticBlockEntity#switchToBlockState} 会先摘网络 / {@code detachKinetics()} 断开，
+     * 下一 tick 重新传播时 Create 自己会调 {@link #calculateStressApplied()} 把 512 / 0 算进去。</p>
+     */
     private void applyCoil(boolean value) {
-        this.coil = value;
         this.pendingCoil = value;
         this.animId = ANIM_NONE;
-        setChanged();
-        if (this.level != null && !this.level.isClientSide) {
-            refreshStress();
-            sendData();
+        if (this.level == null || this.level.isClientSide) {
+            return;
         }
+        BlockState state = getBlockState();
+        if (state.hasProperty(GeneratorBlock.COIL) && state.getValue(GeneratorBlock.COIL) != value) {
+            // ⚠️ 走 Create 自己的路子：因为 GeneratorBlock.areStatesKineticallyEquivalent() 对线圈状态返回 false，
+            //    它会先把我们从网络里摘掉 + detachKinetics() 断开传播，再 setBlock，
+            //    由 updateIndirectNeighbourShapes 标脏 → 下一 tick attachKinetics() 重新传播。
+            //    （手写的话很容易漏掉断开，旁边那半条轴会保持旧转速）
+            KineticBlockEntity.switchToBlockState(this.level, this.worldPosition,
+                    state.setValue(GeneratorBlock.COIL, value));
+            refreshBlockState();          // BE 缓存的 blockState 要跟上
+            this.updateSpeed = true;      // 安全网：下一 tick 一定重新接一次
+        }
+        setChanged();
+        sendData();
     }
 
     /**
-     * 线圈状态变了，应力要跟着重算 —— <b>没线圈 = 不接应力</b>。
+     * 线圈状态被<b>外部</b>改了（指令 {@code setblock}、别的模组、结构生成…）时补一次动能重连。
      *
-     * <p>{@code KineticNetwork} 把每块从动件的 SU/RPM 缓存在 {@code members} 里，
-     * 光让 {@link #calculateStressApplied()} 返回 0 网络是不知道的，必须
-     * {@code updateStressFor(...)} 把新值塞回去（它内部会重算 currentStress 并 sync）。
-     * 拿不到网络的（比如旁边根本没接传动轴）就什么都不用做。</p>
+     * <p>我们自己的装/拆走 {@link KineticBlockEntity#switchToBlockState}，它内部已经
+     * "摘网络 + detachKinetics"；这个方法给外部改动兜底，逻辑一样，重复调用是幂等的。</p>
      */
-    private void refreshStress() {
-        if (this.level == null || this.level.isClientSide || !hasNetwork()) {
+    public void onCoilStateChangedExternally() {
+        this.pendingCoil = isCoilInstalled();
+        this.animId = ANIM_NONE;
+        if (this.level == null || this.level.isClientSide) {
             return;
         }
-        try {
-            KineticNetwork network = getOrCreateNetwork();
-            network.updateStressFor(this, calculateStressApplied());
-        } catch (Throwable ignored) {
-            // Create 版本差异兜底：下一 tick 的 networkDirty 也会重算一次，不至于卡死
+        if (hasNetwork()) {
+            getOrCreateNetwork().remove(this);
         }
+        detachKinetics();
+        removeSource();
+        this.updateSpeed = true;              // 下一 tick 重新传播
+        refreshBlockState();
+        setChanged();
+        sendData();
     }
 
     private void finishAnimationIfDue() {
@@ -230,7 +257,7 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
             return;
         }
         this.animId = ANIM_NONE;          // 客户端收到 0 → 回到静止姿势（和动画最后一帧一致）
-        if (this.pendingCoil != this.coil) {
+        if (this.pendingCoil != isCoilInstalled()) {
             applyCoil(this.pendingCoil);
         }
         setChanged();
@@ -244,7 +271,7 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
      */
     @Override
     public float calculateStressApplied() {
-        float impact = this.coil ? STRESS_PER_RPM : 0F;
+        float impact = isCoilInstalled() ? STRESS_PER_RPM : 0F;
         this.lastStressApplied = impact;      // 护目镜 / 存档要用（父类字段）
         return impact;
     }
@@ -268,7 +295,7 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
 
     /** 发电：{@code 0.75 × |speed|} FE/t 灌进缓冲（反转照常发电，取绝对值）。 */
     private void generate() {
-        if (!this.coil) {
+        if (!isCoilInstalled()) {
             this.genCarry = 0.0D;
             return;
         }
@@ -292,7 +319,7 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
 
     /** 当前转速下每 tick 发多少 FE（护目镜显示用）。 */
     public int fePerTick() {
-        if (!this.coil) {
+        if (!isCoilInstalled()) {
             return 0;
         }
         return (int) Math.floor(FE_PER_TICK_PER_RPM * Math.abs(getSpeed()));
@@ -488,8 +515,7 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
     @Override
     protected void write(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
-        // 落盘时写"动画结束后的状态"：装/拆动画播到一半被存档（区块卸载、自动保存）也不会把线圈弄丢
-        tag.putBoolean("GeneratorCoil", clientPacket ? this.coil : effectiveCoil());
+        // 线圈状态存在**方块状态**里（随世界存档），这里不用再写一遍
         tag.putInt("GeneratorEnergy", this.energy);
         if (clientPacket) {
             // 动画状态只发给客户端，不落盘：读档后应该回到静止姿势，别把 0.5 秒动画重播一遍
@@ -501,8 +527,7 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
     @Override
     protected void read(CompoundTag tag, HolderLookup.Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
-        this.coil = tag.getBoolean("GeneratorCoil");
-        this.pendingCoil = this.coil;
+        this.pendingCoil = isCoilInstalled();
         this.energy = Math.max(0, Math.min(ENERGY_CAPACITY, tag.getInt("GeneratorEnergy")));
         this.animId = clientPacket ? tag.getInt("GeneratorAnim") : ANIM_NONE;
         this.closedLoop = tag.getBoolean("GeneratorLoop");
@@ -526,10 +551,11 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
         tooltip.add(Component.translatable("deepspacedeployer.goggles.generator_buffer",
                         format(this.energy), format(ENERGY_CAPACITY))
                 .withStyle(ChatFormatting.YELLOW));
-        tooltip.add(Component.translatable(this.coil
+        boolean coil = isCoilInstalled();
+        tooltip.add(Component.translatable(coil
                         ? "deepspacedeployer.goggles.generator_coil_on"
                         : "deepspacedeployer.goggles.generator_coil_off")
-                .withStyle(this.coil ? ChatFormatting.GOLD : ChatFormatting.DARK_RED));
+                .withStyle(coil ? ChatFormatting.GOLD : ChatFormatting.DARK_RED));
         if (this.closedLoop) {
             tooltip.add(Component.translatable("deepspacedeployer.goggles.generator_closed_loop")
                     .withStyle(ChatFormatting.RED));
@@ -553,7 +579,7 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
                 return state.setAndContinue(REMOVE_ANIM);
             }
             // 静止姿势也走路动画：渲染器里手动改骨骼会和动画抢通道，别那么做
-            return state.setAndContinue(this.coil ? IDLE_COIL_ANIM : IDLE_EMPTY_ANIM);
+            return state.setAndContinue(isCoilInstalled() ? IDLE_COIL_ANIM : IDLE_EMPTY_ANIM);
         }));
     }
 
