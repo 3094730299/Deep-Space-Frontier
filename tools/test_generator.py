@@ -213,6 +213,42 @@ def main():
     item = rcon.cmd("data get entity @e[type=item,limit=1] Item")
     check("掉落表按镐子掉回铜线圈", "copper_coil" in item, item.strip())
 
+    print("⑧ 断电自维持：闭环只给 2000 FE，必须自己耗死（老板报的「还剩一点电就永动」）")
+    rcon.cmd("fill 2 99 1 8 101 7 air replace")
+    engine = "4 100 5"
+    gen1, gen2 = "4 100 4", "4 100 3"
+    b_eng = "5 100 5"
+    for gen in (gen2, gen1):
+        rcon.cmd("setblock %s deepspacedeployer:generator[facing=north,coil=true] replace" % gen, quiet=True)
+    rcon.cmd("setblock %s deepspacedeployer:electric_engine[facing=south] replace" % engine)
+    rcon.cmd("setblock %s deepspacedeployer:basic_battery[facing=north,output=false] replace" % b_eng)
+    rcon.cmd("data merge block %s {BatteryEnergy:2000}" % b_eng)
+    time.sleep(1)
+
+    def loop_total():
+        # 电池 + 发动机缓冲 + 两台发电机缓冲（四处读不是原子的，所以断言留一点容差）
+        return (rcon.num("data get block %s BatteryEnergy" % b_eng)
+                + rcon.num("data get block %s EngineEnergy" % engine)
+                + rcon.num("data get block %s GeneratorEnergy" % gen1)
+                + rcon.num("data get block %s GeneratorEnergy" % gen2))
+
+    samples = [loop_total()]
+    for _ in range(5):
+        time.sleep(3)
+        samples.append(loop_total())
+    print("    闭环总电量采样（每 3 秒）：%s" % [int(s) for s in samples])
+    grows = [i for i in range(len(samples) - 1) if samples[i + 1] > samples[i] + 100]
+    check("总电量没有增长（没有永动）", not grows,
+          "采样=%s" % [int(s) for s in samples])
+    check("总电量确实下降过", samples[-1] < samples[0],
+          "%.0f -> %.0f" % (samples[0], samples[-1]))
+    battery_left = rcon.num("data get block %s BatteryEnergy" % b_eng)
+    check("给的那点电被烧干（电池见底）", battery_left < 1, "BatteryEnergy=%s" % battery_left)
+    engine_running = rcon.num("data get block %s EngineRunning" % engine)
+    check("最后发动机已经停转", engine_running < 0.5, "EngineRunning=%s" % engine_running)
+    print("    （残余 %.0f FE 留在两台发电机自己的缓冲里：轴面不对外给电，"
+          "发动机抽不到也算不出来 —— 属正常，接电池就能取走）" % samples[-1])
+
     rcon.cmd("forceload remove 0 0", quiet=True)
     rcon.close()
     print()

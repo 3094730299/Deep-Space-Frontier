@@ -210,7 +210,7 @@ public class ElectricEngineBlockEntity extends GeneratingKineticBlockEntity
         } else if (need <= 0) {
             this.running = true;
         } else if (this.level.isClientSide) {
-            // 客户端只按同步来的状态显示
+            // 客户端只按同步来的状态显示（能量 / 缺电计数 / 动画状态都由服务端算好再同步）
         } else {
             // 不够就先自己从贴着放的储电方块里抽（各家的蓄电池不一定愿意往侧面送，见方法注释）
             if (this.energy < need) {
@@ -221,21 +221,26 @@ public class ElectricEngineBlockEntity extends GeneratingKineticBlockEntity
                 this.running = true;
                 this.starvedTicks = 0;
             } else {
-                // 迟滞：连续缺电超过阈值才判定停机，避免供电抖动把启动动画打断
-                this.starvedTicks++;
-                if (this.starvedTicks >= STARVE_TOLERANCE) {
-                    this.energy = 0;
-                    this.running = false;
-                }
+                // ⚠️ 2026-11-07：**付不起这一 tick 的账 → 这一 tick 就不输出转速**。
+                //   以前这里是"连续缺电 STARVE_TOLERANCE(10) tick 才停机"，那 10 tick 是**白转**的；
+                //   一旦轴线上挂着发电机（闭环），白转转出来的电又喂回发动机 → 永动机
+                //   （老板实测："只要还剩一点电就变成永动机"，根因就是这段迟滞）。
+                //   现在迟滞只留给**动画**（下面的 starvedTicks），绝不影响转速输出。
+                this.running = false;
+                this.starvedTicks = Math.min(STARVE_TOLERANCE, this.starvedTicks + 1);
             }
             setChanged();
         }
         if (wasRunning != this.running) {
             this.updateGeneratedRotation();
-            // 动画状态机：第一次通电 → 启动；通电后断电 → 停机；放置（没通过电）保持 0
+        }
+        if (!this.level.isClientSide) {
+            // 动画状态机（只在服务端算，客户端用同步来的 EngineAnim）：
+            //   付了钱 → 运转中；断电超过迟滞 → 停机；放置（没通过电）保持 ANIM_IDLE
             if (this.running) {
                 this.animState = ANIM_RUNNING;
-            } else if (this.animState == ANIM_RUNNING) {
+            } else if ((this.speed <= 0 || this.starvedTicks >= STARVE_TOLERANCE)
+                    && this.animState == ANIM_RUNNING) {
                 this.animState = ANIM_STOPPED;
             }
         }
