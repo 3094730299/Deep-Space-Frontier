@@ -43,6 +43,20 @@ public final class AntiCorrosionCtmClient {
     }
 
     /**
+     * 在<b>贴图缝合之前</b>把位移表建出来。
+     *
+     * <p>坑：{@code CTSpriteShiftEntry} 内部是 catnip 的 {@code StitchedSprite}，它的 sprite
+     * 字段只在"贴图缝合完成"事件里被填（{@code StitchedSprite.get()} 就是直接返回字段）。
+     * 如果懒加载到第一次 {@code getShift} 才创建 —— 那是模型烘焙阶段、缝合早就结束了 ——
+     * {@code getOriginal()} 会一直是 null，而 Create 的 {@code CTModel.getQuads} 里有
+     * {@code if (quad.getSprite() != shift.getOriginal()) continue;}，
+     * 结果就是"一点连接纹理都没上"，而且不报任何错。</p>
+     */
+    public static void prewarm() {
+        shift();
+    }
+
+    /**
      * 模型烘焙完成后，把防腐方块的模型包成 {@link CTModel}。
      *
      * <p>按<b>方块状态</b>逐个查（{@link BlockModelShaper#stateToModelLocation}），而不是按模型名

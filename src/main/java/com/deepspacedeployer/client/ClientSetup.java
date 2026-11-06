@@ -121,6 +121,10 @@ public final class ClientSetup {
      * 16 宽的流动贴图会被渲染器按"半张图铺一格"采样，视觉上就变成 8×8 像素块。</p>
      */
     private static void onClientSetup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent event) {
+        // 防腐方块连接纹理的位移表必须在贴图缝合之前建好（晚了 sprite 解析出来是 null）
+        if (net.neoforged.fml.ModList.get().isLoaded("create")) {
+            com.deepspacedeployer.client.AntiCorrosionCtmClient.prewarm();
+        }
         event.enqueueWork(() -> {
             net.minecraft.client.renderer.ItemBlockRenderTypes.setRenderLayer(
                     com.deepspacedeployer.fluid.ModFluids.CORROSIVE_STILL.get(),
