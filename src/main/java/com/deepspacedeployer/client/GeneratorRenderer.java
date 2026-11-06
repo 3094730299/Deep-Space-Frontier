@@ -1,8 +1,10 @@
 package com.deepspacedeployer.client;
 
+import com.deepspacedeployer.power.GeneratorBlock;
 import com.deepspacedeployer.power.GeneratorBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.Direction;
 import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.renderer.GeoBlockRenderer;
 
@@ -18,12 +20,18 @@ import software.bernie.geckolib.renderer.GeoBlockRenderer;
  * 和这里的 <b>rotation</b> 不是同一条通道，不会互相覆盖。</p>
  *
  * <p>⚠️ 朝向完全交给 GeckoLib 的 {@code rotateBlock}（别手动 {@code pose.mulPose}，会转两遍）。
- * 如果实机里整台偏 90°/180°，在 {@link #spinRotor} 之外重写 {@code rotateBlock} 加偏移。</p>
+ * 如果实机里整台偏 90°/180°，重写 {@code rotateBlock} 加偏移。</p>
  */
 public class GeneratorRenderer extends GeoBlockRenderer<GeneratorBlockEntity> {
 
     /** 转子骨骼：{@code 传动杆}（美术把线圈也挂在它身上，装/拆动画缩放的就是它） */
     private static final String ROTOR_BONE = "传动杆";
+
+    /**
+     * 转子的额外符号：<b>-1 = 和 Create 的 {@code getAngleForBe} 反号</b>（再乘朝向符号，见
+     * {@link #spinSign}）。真机要是又反了，把这个数改成 {@code +1} 就行，别的别动。
+     */
+    private static final float ROTOR_SPIN = -1.0F;
 
     public GeneratorRenderer() {
         super(new GeneratorGeoModel());
@@ -38,15 +46,22 @@ public class GeneratorRenderer extends GeoBlockRenderer<GeneratorBlockEntity> {
     }
 
     /**
-     * 转子跟着传动轴转。
+     * 转子跟着传动轴转，<b>旋向和旁边的 Create 传动杆一致</b>。
      *
+     * <p>为什么必须乘朝向符号（2026-11-07 老板报"转反了"才补上的）：
+     * Create 画传动杆是绕<b>世界轴的正方向</b>转 {@code +angle}
+     * （{@code rotateCentered(angle, Direction.get(POSITIVE, axis))}），而我们的骨骼
+     * {@code setRotZ} 是在<b>模型空间</b>里绕模型 Z 轴转，模型的 Z 轴朝哪儿取决于 GeckoLib
+     * 的 {@code rotateBlock(facing)}：</p>
      * <ul>
-     *   <li><b>没装线圈就不转</b>（老板的要求）：线圈不在位时转子是缩成 0 的，转也看不见，
-     *       但省得留下一个奇怪的角度</li>
-     *   <li>角度直接借 Create 的算法（{@link KineticAngle}），和旁边的传动杆同相位</li>
-     *   <li>符号：{@code -} 号是让"从正面看"的旋向和 Create 传动杆一致；
-     *       实机里要是发现整台反转，把这个减号去掉就行</li>
+     *   <li>{@code facing=north}：不动模型 → 模型 +Z = 世界 +Z（南）= Create 的正方向 → 要 <b>+angle</b></li>
+     *   <li>{@code facing=south}：模型转 180° → 模型 +Z = 世界 −Z → 要 <b>−angle</b></li>
+     *   <li>{@code facing=east/west}（轴 = X）：同样差一个符号</li>
      * </ul>
+     * <p>{@code spinSign()} 正好是"朝向在轴的正半轴 → +1，负半轴 → −1"，乘上去就把两种情况统一了。
+     * 电动发动机渲染器用的是同一个式子（{@code -createAngle * spinSign}），已验证过。</p>
+     *
+     * <p>另外<b>没装线圈就不转</b>（老板的要求）：没线圈时转子骨骼缩成 0，转也看不见。</p>
      */
     private void spinRotor(GeneratorBlockEntity animatable) {
         if (!animatable.isCoilInstalled()) {
@@ -57,7 +72,13 @@ public class GeneratorRenderer extends GeoBlockRenderer<GeneratorBlockEntity> {
         if (baked == null) {
             return;
         }
-        float radians = -KineticAngle.radians(animatable);
+        float radians = ROTOR_SPIN * KineticAngle.radians(animatable) * spinSign(animatable);
         baked.getBone(ROTOR_BONE).ifPresent(bone -> bone.setRotZ(radians));
+    }
+
+    /** 朝向指向轴的正半轴（南 / 东）为 +1，负半轴（北 / 西）为 −1。 */
+    private static float spinSign(GeneratorBlockEntity animatable) {
+        Direction facing = animatable.getBlockState().getValue(GeneratorBlock.HORIZONTAL_FACING);
+        return facing.getAxisDirection() == Direction.AxisDirection.POSITIVE ? 1.0F : -1.0F;
     }
 }
