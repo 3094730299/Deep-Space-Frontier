@@ -195,6 +195,15 @@ public final class ModBlocks {
                             .requiresCorrectToolForDrops()
                             .noOcclusion()));
 
+    /** 电线接点：贴在任意方块六个面上的小接线柱（3 轴都支持） */
+    public static final DeferredHolder<Block, com.deepspacedeployer.power.wire.WireConnectorBlock> WIRE_CONNECTOR =
+            BLOCKS.register("wire_connector", () -> new com.deepspacedeployer.power.wire.WireConnectorBlock(
+                    Block.Properties.of()
+                            .mapColor(net.minecraft.world.level.material.MapColor.COLOR_ORANGE)
+                            .strength(0.6F)
+                            .noOcclusion()
+                            .noCollission()));
+
     /** 铜线圈（方块形态）：发电机的转子零件，也能单独摆在地上 */
     public static final DeferredHolder<Block, com.deepspacedeployer.power.CopperCoilBlock> COPPER_COIL =
             BLOCKS.register("copper_coil", () -> new com.deepspacedeployer.power.CopperCoilBlock(

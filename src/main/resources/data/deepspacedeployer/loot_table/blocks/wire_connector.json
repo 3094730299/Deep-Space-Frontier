@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1.0,
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "deepspacedeployer:wire_connector"
+        }
+      ]
+    }
+  ],
+  "random_sequence": "deepspacedeployer:blocks/wire_connector"
+}

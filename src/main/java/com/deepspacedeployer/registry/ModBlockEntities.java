@@ -84,6 +84,12 @@ public final class ModBlockEntities {
                     com.deepspacedeployer.power.GeneratorBlockEntity::new,
                     ModBlocks.GENERATOR.get()).build(null));
 
+    /** 电线接点（存连线 + 搬电） */
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.deepspacedeployer.power.wire.WireConnectorBlockEntity>>
+            WIRE_CONNECTOR = BLOCK_ENTITIES.register("wire_connector", () -> BlockEntityType.Builder.of(
+                    com.deepspacedeployer.power.wire.WireConnectorBlockEntity::new,
+                    ModBlocks.WIRE_CONNECTOR.get()).build(null));
+
     /** 铜线圈（方块形态，只为 GeckoLib 渲染） */
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.deepspacedeployer.power.CopperCoilBlockEntity>>
             COPPER_COIL = BLOCK_ENTITIES.register("copper_coil", () -> BlockEntityType.Builder.of(

@@ -355,6 +355,19 @@ public final class ModItems {
                     () -> new com.deepspacedeployer.item.GeneratorItem(
                             ModBlocks.GENERATOR.get(), new Item.Properties()));
 
+    /** 电线接点（贴在方块面上的接线柱） */
+    public static final DeferredHolder<Item, BlockItem> WIRE_CONNECTOR =
+            ITEMS.register("wire_connector", () -> new BlockItem(
+                    ModBlocks.WIRE_CONNECTOR.get(), new Item.Properties()));
+
+    /** 细电线：最长 8 格，单条 2000 FE/t */
+    public static final DeferredHolder<Item, Item> THIN_WIRE =
+            ITEMS.register("thin_wire", () -> new Item(new Item.Properties()));
+
+    /** 粗电线：最长 32 格，单条 6000 FE/t */
+    public static final DeferredHolder<Item, Item> THICK_WIRE =
+            ITEMS.register("thick_wire", () -> new Item(new Item.Properties()));
+
     /** 铜线圈：发电机的装配部件；能单独摆在地上（方块形态走 GeckoLib，物品图标是 2D 图） */
     public static final DeferredHolder<Item, BlockItem> COPPER_COIL =
             ITEMS.register("copper_coil", () -> new BlockItem(

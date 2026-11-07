@@ -370,6 +370,8 @@ public final class ClientSetup {
                 ctx -> new com.deepspacedeployer.client.GeneratorRenderer());
         event.registerBlockEntityRenderer(com.deepspacedeployer.registry.ModBlockEntities.COPPER_COIL.get(),
                 ctx -> new com.deepspacedeployer.client.CopperCoilRenderer());
+        event.registerBlockEntityRenderer(com.deepspacedeployer.registry.ModBlockEntities.WIRE_CONNECTOR.get(),
+                com.deepspacedeployer.client.WireConnectorRenderer::new);
         }
     }
 
