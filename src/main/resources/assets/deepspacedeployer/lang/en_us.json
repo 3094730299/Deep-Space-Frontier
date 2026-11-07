@@ -814,6 +814,7 @@
   "deepspacedeployer.goggles.generator_coil_on": "Copper coil: installed (takes stress, generates)",
   "deepspacedeployer.goggles.generator_coil_off": "Copper coil: missing (no stress, no power)",
   "deepspacedeployer.goggles.generator_closed_loop": "! Network also has an electric engine: a closed loop keeps only 0.56 FE",
+  "deepspacedeployer.goggles.generator_motor_driven": "! Shaft is motor-driven: no output (perpetual motion blocked)",
   "msg.deepspacedeployer.generator_locked": "Assembly animation playing, wait for it to finish",
   "msg.deepspacedeployer.generator_has_coil": "This generator already has a coil",
   "msg.deepspacedeployer.generator_no_coil": "No coil installed (right-click with a copper coil)",

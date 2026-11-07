@@ -69,6 +69,7 @@ public class ElectricEngineBlockEntity extends GeneratingKineticBlockEntity
     private int starvedTicks;
     private static final int STARVE_TOLERANCE = 10;
 
+
     /** 转速面板（Create 的 ScrollValueBehaviour） */
     private EngineSpeedBehaviour speedBehaviour;
 
@@ -358,6 +359,7 @@ public class ElectricEngineBlockEntity extends GeneratingKineticBlockEntity
         tag.putBoolean("EngineRunning", this.running);
         tag.putInt("EngineAnim", this.animState);
         tag.putBoolean("EngineReversed", this.reversed);
+
     }
 
     @Override

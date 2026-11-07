@@ -130,7 +130,7 @@ def main():
     stress_off = rcon.num("data get block %s Network.AddedStress" % GEN)
     check("没线圈：不接应力", abs(stress_off) < 0.01, "AddedStress=%s" % stress_off)
 
-    print("③ 装上线圈：两面都接轴（前后都传），应力 512、按 0.75×|speed| 发电")
+    print("③ 装上线圈：两面都接轴（前后都传），应力 1024、按 1.5×|speed| 发电")
     fresh_generator(True)
     time.sleep(3)
     speed_on = rcon.num("data get block %s Speed" % GEN)
@@ -139,14 +139,14 @@ def main():
     energy1 = rcon.num("data get block %s GeneratorEnergy" % GEN)
     check("有线圈：发电机被带动", abs(speed_on) > 0, "speed=%s" % speed_on)
     check("有线圈：前面（另一面）也能传", abs(shaft_speed_on) > 0, "speed=%s" % shaft_speed_on)
-    check("装上后应力=512", abs(stress_on - 512.0) < 0.01, "AddedStress=%s" % stress_on)
+    check("装上后应力=1024", abs(stress_on - 1024.0) < 0.01, "AddedStress=%s" % stress_on)
     check("缓冲在涨（发电）", energy1 > 0, "GeneratorEnergy=%s（约 60 tick）" % energy1)
 
     time.sleep(3)
     energy2 = rcon.num("data get block %s GeneratorEnergy" % GEN)
     rate = (energy2 - energy1) / 60.0
-    expect = 0.75 * abs(speed_on)
-    check("发电速率 = 0.75×|speed|", abs(rate - expect) < 1.5,
+    expect = 1.5 * abs(speed_on)
+    check("发电速率 = 1.5×|speed|", abs(rate - expect) < 1.5,
           "实测 %.2f FE/t，期望 %.2f" % (rate, expect))
 
     print("④ 侧面（东面）推电给蓄电池")
@@ -171,38 +171,51 @@ def main():
     check("拆线圈后不再发电", energy4 <= energy3 + 1, "%s -> %s" % (energy3, energy4))
     check("拆线圈后应力=0", abs(stress_off2) < 0.01, "AddedStress=%s" % stress_off2)
 
-    print("⑥ 闭环：电动发动机 + 2 台装了线圈的发电机，看电池总量是不是在**减少**（电表不能倒转）")
+    print("⑥ 结构性断路：电动发动机 + 发电机同轴 → 发动机照转（也照烧电），但发电机一度都不发")
     rcon.cmd("fill 2 99 1 8 101 7 air replace")
     engine = "4 100 5"
-    gen1, gen2 = "4 100 4", "4 100 3"
-    b_eng, b1, b2 = "5 100 5", "5 100 4", "5 100 3"
-    for gen in (gen2, gen1):
-        # 线圈状态写在方块状态里；先 air 再放，保证是新方块实体
-        rcon.cmd("setblock %s deepspacedeployer:generator[facing=north,coil=true] replace" % gen, quiet=True)
+    gen1 = "4 100 4"
+    b_eng, b1 = "5 100 5", "5 100 4"
+    rcon.cmd("setblock %s deepspacedeployer:generator[facing=north,coil=true] replace" % gen1, quiet=True)
     rcon.cmd("setblock %s deepspacedeployer:electric_engine[facing=south] replace" % engine)
-    for battery in (b_eng, b1, b2):
-        rcon.cmd("setblock %s deepspacedeployer:basic_battery[facing=north,output=false] replace" % battery, quiet=True)
+    for battery in (b_eng, b1):
+        rcon.cmd("setblock %s deepspacedeployer:basic_battery[facing=north,output=false] replace" % battery,
+                 quiet=True)
     rcon.cmd("data merge block %s {BatteryEnergy:1000000}" % b_eng)
-    time.sleep(2)
-    eng_speed = rcon.num("data get block %s Speed" % engine)
-    gen_speed = rcon.num("data get block %s Speed" % gen1)
-    check("发动机在转、发电机被带动", abs(eng_speed) > 0 and abs(gen_speed) > 0,
-          "engine=%s gen=%s" % (eng_speed, gen_speed))
-    before = [rcon.num("data get block %s BatteryEnergy" % b) for b in (b_eng, b1, b2)]
-    time.sleep(4)
-    after = [rcon.num("data get block %s BatteryEnergy" % b) for b in (b_eng, b1, b2)]
-    d_eng, d1, d2 = after[0] - before[0], after[1] - before[1], after[2] - before[2]
-    produced = d1 + d2
-    consumed = -d_eng
-    print("    发动机消耗 %.1f FE，发电机回收 %.1f FE（两台 %.1f + %.1f）" % (consumed, produced, d1, d2))
-    check("发动机确实在耗电", consumed > 0, "消耗 %.0f FE" % consumed)
-    check("发电机确实在回收", produced > 0, "回收 %.0f FE" % produced)
-    check("开环反馈后**总量减少**（电表不倒转）", produced < consumed,
-          "回收/消耗 = %.0f%%，净变化 %.0f FE" % (100.0 * produced / max(consumed, 1), produced - consumed))
-    ratio = produced / consumed if consumed else 0.0
-    check("闭环保留率≈ 60%（上限 75%）", 0.45 <= ratio <= 0.75, "实测 %.0f%%" % (100.0 * ratio))
+    time.sleep(3)
+    battery_before = rcon.num("data get block %s BatteryEnergy" % b_eng)
+    gen_out_before = rcon.num("data get block %s BatteryEnergy" % b1)
+    gen_buf_before = rcon.num("data get block %s GeneratorEnergy" % gen1)
+    time.sleep(3)
+    battery_after = rcon.num("data get block %s BatteryEnergy" % b_eng)
+    gen_out_after = rcon.num("data get block %s BatteryEnergy" % b1)
+    gen_buf_after = rcon.num("data get block %s GeneratorEnergy" % gen1)
+    engine_running = rcon.num("data get block %s EngineRunning" % engine)
+    print("    电池 %+.0f FE，发电机输出 %+.0f FE，发电机缓冲 %+.0f FE"
+          % (battery_after - battery_before, gen_out_after - gen_out_before,
+             gen_buf_after - gen_buf_before))
+    check("发电机一度都不发（输出面没电）", gen_out_after - gen_out_before <= 0,
+          "输出 %+.0f" % (gen_out_after - gen_out_before))
+    check("发电机缓冲也没涨", gen_buf_after - gen_buf_before <= 1,
+          "缓冲 %+.0f" % (gen_buf_after - gen_buf_before))
+    check("发动机照常转（守卫只管发电，不乱停机器）", engine_running > 0.5,
+          "EngineRunning=%s" % engine_running)
+    check("电确实在消耗（闭环在亏，不是永动）", battery_after < battery_before - 100,
+          "%+.0f FE" % (battery_after - battery_before))
 
-    print("⑦ 铜线圈方块：能摆在地上、镐子挖掉能掉回自己")
+    print("⑦ 发动机单独断电：电池烧干后停转，不会自己起来")
+    rcon.cmd("data merge block %s {BatteryEnergy:1200}" % b_eng)
+    time.sleep(1)
+    samples = [rcon.num("data get block %s BatteryEnergy" % b_eng)]
+    for _ in range(4):
+        time.sleep(3)
+        samples.append(rcon.num("data get block %s BatteryEnergy" % b_eng))
+    print("    电池采样：%s" % [int(s) for s in samples])
+    check("电池一路减少", samples[-1] < samples[0], "%s" % [int(s) for s in samples])
+    check("最后见底", samples[-1] < 120, "剩余 %.0f FE" % samples[-1])
+    check("发动机最后停转", rcon.num("data get block %s EngineRunning" % engine) < 0.5, "")
+
+    print("⑧ 铜线圈方块：能摆在地上、镐子挖掉能掉回自己")
     rcon.cmd("setblock %s air replace" % COIL, quiet=True)
     rcon.cmd("setblock %s deepspacedeployer:copper_coil[facing=north] replace" % COIL)
     block_data = rcon.cmd("data get block %s" % COIL)
@@ -212,42 +225,6 @@ def main():
     time.sleep(1)
     item = rcon.cmd("data get entity @e[type=item,limit=1] Item")
     check("掉落表按镐子掉回铜线圈", "copper_coil" in item, item.strip())
-
-    print("⑧ 断电自维持：闭环只给 2000 FE，必须自己耗死（老板报的「还剩一点电就永动」）")
-    rcon.cmd("fill 2 99 1 8 101 7 air replace")
-    engine = "4 100 5"
-    gen1, gen2 = "4 100 4", "4 100 3"
-    b_eng = "5 100 5"
-    for gen in (gen2, gen1):
-        rcon.cmd("setblock %s deepspacedeployer:generator[facing=north,coil=true] replace" % gen, quiet=True)
-    rcon.cmd("setblock %s deepspacedeployer:electric_engine[facing=south] replace" % engine)
-    rcon.cmd("setblock %s deepspacedeployer:basic_battery[facing=north,output=false] replace" % b_eng)
-    rcon.cmd("data merge block %s {BatteryEnergy:2000}" % b_eng)
-    time.sleep(1)
-
-    def loop_total():
-        # 电池 + 发动机缓冲 + 两台发电机缓冲（四处读不是原子的，所以断言留一点容差）
-        return (rcon.num("data get block %s BatteryEnergy" % b_eng)
-                + rcon.num("data get block %s EngineEnergy" % engine)
-                + rcon.num("data get block %s GeneratorEnergy" % gen1)
-                + rcon.num("data get block %s GeneratorEnergy" % gen2))
-
-    samples = [loop_total()]
-    for _ in range(5):
-        time.sleep(3)
-        samples.append(loop_total())
-    print("    闭环总电量采样（每 3 秒）：%s" % [int(s) for s in samples])
-    grows = [i for i in range(len(samples) - 1) if samples[i + 1] > samples[i] + 100]
-    check("总电量没有增长（没有永动）", not grows,
-          "采样=%s" % [int(s) for s in samples])
-    check("总电量确实下降过", samples[-1] < samples[0],
-          "%.0f -> %.0f" % (samples[0], samples[-1]))
-    battery_left = rcon.num("data get block %s BatteryEnergy" % b_eng)
-    check("给的那点电被烧干（电池见底）", battery_left < 1, "BatteryEnergy=%s" % battery_left)
-    engine_running = rcon.num("data get block %s EngineRunning" % engine)
-    check("最后发动机已经停转", engine_running < 0.5, "EngineRunning=%s" % engine_running)
-    print("    （残余 %.0f FE 留在两台发电机自己的缓冲里：轴面不对外给电，"
-          "发动机抽不到也算不出来 —— 属正常，接电池就能取走）" % samples[-1])
 
     rcon.cmd("forceload remove 0 0", quiet=True)
     rcon.close()

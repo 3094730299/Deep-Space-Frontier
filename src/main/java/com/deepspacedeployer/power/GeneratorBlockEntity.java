@@ -27,15 +27,16 @@ import java.util.Locale;
 /**
  * 基础发电机：把 Create 的动能换成 FE（{@link KineticBlockEntity} = 吃应力的从动件）。
  *
- * <h2>数值（2026-11-07 重算，为什么是这个数看下面的“闭环”一节）</h2>
+ * <h2>数值（2026-11-07 定稿：比 CC&amp;A 的交流发电机强一点，闭环仍亏 40%）</h2>
  * <table border="1">
- *   <tr><th>项</th><th>值</th></tr>
- *   <tr><td>应力消耗</td><td>{@link #STRESS_PER_RPM} SU/RPM（256 RPM 时 131,072 SU）</td></tr>
- *   <tr><td>发电量</td><td>{@code 0.75 × |speed|} FE/t（256 RPM 时 192 FE/t）</td></tr>
- *   <tr><td>内部缓冲</td><td>{@link #ENERGY_CAPACITY} FE</td></tr>
- *   <tr><td>最大输出</td><td>{@link #MAX_OUTPUT} FE/t（四面合计）</td></tr>
- *   <tr><td>一台电动发动机能带</td><td>1024 ÷ 512 = <b>2 台</b></td></tr>
- *   <tr><td>闭环一圈</td><td>2 台 × 0.75 = 1.5 FE/t ÷ 发动机 2.5 FE/t = <b>只剩 60%（每圈亏 40%）</b></td></tr>
+ *   <tr><th>项</th><th>值</th><th>对照：CC&amp;A 交流发电机</th></tr>
+ *   <tr><td>应力消耗</td><td>{@link #STRESS_PER_RPM} SU/RPM（256 RPM 时 262,144 SU）</td><td>64 SU/RPM</td></tr>
+ *   <tr><td>发电量</td><td>{@code 1.5 × |speed|} FE/t（256 RPM 时 <b>384 FE/t</b>）</td><td>360 FE/t</td></tr>
+ *   <tr><td>16 RPM 时</td><td>24 FE/t</td><td>22.5 FE/t</td></tr>
+ *   <tr><td>内部缓冲</td><td>{@link #ENERGY_CAPACITY} FE</td><td>—</td></tr>
+ *   <tr><td>最大输出</td><td>{@link #MAX_OUTPUT} FE/t（四面合计）</td><td>—</td></tr>
+ *   <tr><td>一台电动发动机能带</td><td>1024 ÷ 1024 = <b>1 台</b></td><td>—</td></tr>
+ *   <tr><td>闭环一圈</td><td>1 台 × 1.5 = 1.5 FE/t ÷ 发动机 2.5 FE/t = <b>60%（每圈亏 40%）</b></td><td>9 倍永动 ❌</td></tr>
  * </table>
  *
  * <h2>闭环的正确算法（2026-11-07 修正，以前那套算错了）</h2>
@@ -44,12 +45,21 @@ import java.util.Locale;
  * 只看“每 SU/RPM 能换多少 FE”：</p>
  * <pre>
  *   电动发动机： 1024 SU/RPM ÷ (40 FE/t ÷ 16 RPM = 2.5 FE/t 每 RPM) = 409.6（SU/RPM）/（FE/t）
- *   本发电机： 512 SU/RPM ÷ 0.75 FE/t 每 RPM = 682.7（SU/RPM）/（FE/t）
+ *   本发电机： 1024 SU/RPM ÷ 1.5 FE/t 每 RPM = 682.7（SU/RPM）/（FE/t）
  * </pre>
  * <p>判断准则<b>只有一条</b>：发电机的 『SU·RPM 每 FE』必须 <b>&gt;</b> 发动机的
  * <b>409.6</b>（不是以前写的 25.6 —— 那个数字把发动机的 FE 当成了“每 tick”而不是
  * “每 tick 每 RPM”，算出来 45.5 &gt; 25.6 好像安全，实际上是 <b>9 倍永动</b>，
  * 老板实测“电表倒转”就是这个原因）。</p>
+ * <p><b>想再调强弱时注意：这条比例是死的，能动的只是“一台发电机多大”。</b>
+ * 应力 ÷ 每RPM发电量 必须一直是 <b>682.7</b>（= 409.6 × 1.667）：</p>
+ * <pre>
+ *   512 SU/RPM + 0.75 FE/t 每RPM → 192 FE/t @256（上一版，比 CC&amp;A 弱 → 老板不满意）
+ *  1024 SU/RPM + 1.5  FE/t 每RPM → 384 FE/t @256（现版，一台电动发动机带一台）
+ *  2048 SU/RPM + 3.0  FE/t 每RPM → 768 FE/t @256（两台阶梯：要两台发动机或更大的动能装置）
+ * </pre>
+ * <p>想“同样的 FE 但少吃应力”，只有一条路：把<b>发动机</b>的耗电提上去（它现在
+ * 1024 SU/RPM 只卖 2.5 FE/t 每 RPM，太便宜），不能只动发电机。</p>
  *
  * <h2>铜线圈（装配系统）</h2>
  * <ul>
@@ -70,19 +80,19 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
     /**
      * 应力消耗（SU/RPM）。
      *
-     * <p>2026-11-07：192 → <b>512</b>。单台发电机变“重”了（一台电动发动机的容量
-     * 1024 SU/RPM 恰好带 <b>2 台</b>），为的是让发电量不用砍到废铁就能把闭环做亏。
-     * 理由见类注释里的“闭环的正确算法”。</p>
+     * <p>2026-11-07：192 → 512 → <b>1024</b>。发电量和应力<b>同比例</b>往上抬（见下面的常量），
+     * 所以"每 SU 换多少 FE"不变、闭环仍亏 40%，抬的只是"一台发电机有多大"：
+     * 现在一台电动发动机（1024 SU/RPM）刚好带一台，单台 384 FE/t @256 RPM。</p>
      */
-    public static final float STRESS_PER_RPM = 512F;
+    public static final float STRESS_PER_RPM = 1024F;
 
     /**
      * 每 RPM 每 tick 发多少 FE。
      *
-     * <p>2026-11-07：4.21875 → <b>0.75</b>。和上面的 512 SU/RPM 配起来，
-     * 发电机的“SU·RPM 每 FE” = 682.7 &gt; 发动机的 409.6，闭环一圈只剩 60%。</p>
+     * <p>2026-11-07：4.21875 → 0.75 → <b>1.5</b>。和上面的 1024 SU/RPM 配起来，
+     * 发电机的"SU·RPM 每 FE" = 682.7 &gt; 发动机的 409.6，闭环一圈仍是 60%。</p>
      */
-    public static final double FE_PER_TICK_PER_RPM = 0.75D;
+    public static final double FE_PER_TICK_PER_RPM = 1.5D;
 
     /** 内部缓冲（与电动发动机同量级） */
     public static final int ENERGY_CAPACITY = 256_000;
@@ -127,7 +137,7 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
      */
     /** 内部 FE 缓冲 */
     private int energy;
-    /** 发电量的小数零头（0.75 FE/t 是小数，攒够 1 再进缓冲，长时间不丢速率） */
+    /** 发电量的小数零头（1.5 FE/t 是小数，攒够 1 再进缓冲，长时间不丢速率） */
     private double genCarry;
     /** 这一 tick 已经放出去多少 FE（主推 + 外部来拉共用一个预算） */
     private int outputThisTick;
@@ -139,8 +149,12 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
     /** 动画结束后线圈要变成的状态 */
     private boolean pendingCoil;
 
-    /** 闭环检测（网络里有我们的电动发动机 → 护目镜标红提醒） */
-    private boolean closedLoop;
+    /**
+     * 这根轴是不是电马达驱动的（{@link FeLoopGuard#drivenByElectricMotor}，每 10 tick 查一次）。
+     * 是的话<b>一度电都不发</b> —— 这是结构性断路，不靠数值算平衡。
+     */
+    private boolean motorDriven;
+    private long motorGuardTick = -1000L;
 
     /** 上一次成功推给客户端的电量 */
     private int syncedEnergy = -1;
@@ -287,14 +301,19 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
             return;
         }
         finishAnimationIfDue();
+        refreshMotorGuard();
         generate();
         pushToNeighbours();
-        checkClosedLoop();
         syncEnergy();
     }
 
-    /** 发电：{@code 0.75 × |speed|} FE/t 灌进缓冲（反转照常发电，取绝对值）。 */
+    /** 发电：{@code 1.5 × |speed|} FE/t 灌进缓冲（反转照常发电，取绝对值）。 */
     private void generate() {
+        if (this.motorDriven) {
+            // 这根轴是电马达驱动的：不发电（否则就是“电 → 转 → 电”的永动）
+            this.genCarry = 0.0D;
+            return;
+        }
         if (!isCoilInstalled()) {
             this.genCarry = 0.0D;
             return;
@@ -319,38 +338,34 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
 
     /** 当前转速下每 tick 发多少 FE（护目镜显示用）。 */
     public int fePerTick() {
-        if (!isCoilInstalled()) {
+        if (this.motorDriven || !isCoilInstalled()) {
             return 0;
         }
         return (int) Math.floor(FE_PER_TICK_PER_RPM * Math.abs(getSpeed()));
     }
 
     /**
-     * 闭环提醒：本动能网络里同时挂着我们的电动发动机 → 1 FE 转一圈只剩 0.56 FE。
+     * 每 10 tick 问一次 {@link FeLoopGuard}：这根轴的源头是不是电马达。
      *
-     * <p>每秒查一次；只有服务端能查（客户端没有 {@code KineticNetwork} 对象），
-     * 结果靠 NBT 同步给客户端。</p>
+     * <p>结果变了一起同步给客户端（护目镜要显示为什么不发电）。</p>
      */
-    private void checkClosedLoop() {
+    private void refreshMotorGuard() {
         if (this.level == null || this.level.isClientSide) {
             return;
         }
-        if (this.level.getGameTime() % 20L != 0L || !hasNetwork()) {
+        long now = this.level.getGameTime();
+        if (now - this.motorGuardTick < 10L) {
             return;
         }
-        boolean found = false;
-        try {
-            for (KineticBlockEntity other : getOrCreateNetwork().members.keySet()) {
-                if (other instanceof ElectricEngineBlockEntity) {
-                    found = true;
-                    break;
-                }
-            }
-        } catch (Throwable ignored) {
-            found = false;
+        if (!hasNetwork()) {
+            // 看不到网络（刚放下去 / 网络正在重连）→ **保留上一次判定**，不要在断网的空档里放行一票电
+            return;
         }
-        if (found != this.closedLoop) {
-            this.closedLoop = found;
+        this.motorGuardTick = now;
+        boolean driven = FeLoopGuard.drivenByElectricMotor(this);
+        if (driven != this.motorDriven) {
+            this.motorDriven = driven;
+            this.genCarry = 0.0D;
             setChanged();
             sendData();
         }
@@ -520,7 +535,7 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
         if (clientPacket) {
             // 动画状态只发给客户端，不落盘：读档后应该回到静止姿势，别把 0.5 秒动画重播一遍
             tag.putInt("GeneratorAnim", this.animId);
-            tag.putBoolean("GeneratorLoop", this.closedLoop);
+            tag.putBoolean("GeneratorMotorDriven", this.motorDriven);
         }
     }
 
@@ -530,7 +545,7 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
         this.pendingCoil = isCoilInstalled();
         this.energy = Math.max(0, Math.min(ENERGY_CAPACITY, tag.getInt("GeneratorEnergy")));
         this.animId = clientPacket ? tag.getInt("GeneratorAnim") : ANIM_NONE;
-        this.closedLoop = tag.getBoolean("GeneratorLoop");
+        this.motorDriven = tag.getBoolean("GeneratorMotorDriven");
         this.genCarry = 0.0D;
         this.syncedEnergy = this.energy;
     }
@@ -556,8 +571,8 @@ public class GeneratorBlockEntity extends KineticBlockEntity implements EnergyBl
                         ? "deepspacedeployer.goggles.generator_coil_on"
                         : "deepspacedeployer.goggles.generator_coil_off")
                 .withStyle(coil ? ChatFormatting.GOLD : ChatFormatting.DARK_RED));
-        if (this.closedLoop) {
-            tooltip.add(Component.translatable("deepspacedeployer.goggles.generator_closed_loop")
+        if (this.motorDriven) {
+            tooltip.add(Component.translatable("deepspacedeployer.goggles.generator_motor_driven")
                     .withStyle(ChatFormatting.RED));
         }
         return true;

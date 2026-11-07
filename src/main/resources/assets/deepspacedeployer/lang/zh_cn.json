@@ -814,6 +814,7 @@
   "deepspacedeployer.goggles.generator_coil_on": "铜线圈：已装（接应力、正常发电）",
   "deepspacedeployer.goggles.generator_coil_off": "铜线圈：未装（不接应力、不发电）",
   "deepspacedeployer.goggles.generator_closed_loop": "⚠ 本网络里挂着电动发动机：闭环转一圈只剩 0.56 FE",
+  "deepspacedeployer.goggles.generator_motor_driven": "⚠ 这根轴是电马达驱动的：不发电（防永动）",
   "msg.deepspacedeployer.generator_locked": "装配动画播放中，等它播完",
   "msg.deepspacedeployer.generator_has_coil": "这台发电机已经装着线圈了",
   "msg.deepspacedeployer.generator_no_coil": "这台发电机没装线圈（手持铜线圈右键装上）",
