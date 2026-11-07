@@ -1,11 +1,10 @@
 # -*- coding: utf-8 -*-
-"""电线/接点的端到端测试（RCON）。
+"""接点/电线的端到端测试（RCON）。
 
     python tools/test_wire.py
 
-做法：不依赖玩家右键——直接把连线写进接点的 NBT（`Links:[{pos:<BlockPos.asLong>,kind:"thin"}]`），
-然后看两块电池之间的电有没有被搬过去。这样能测到"连线 → 搬电 → 拆接点清线"整条链路；
-唯一测不到的是右键点两下的交互本身（那部分只能进游戏点）。
+接点<b>不是方块</b>（它挂在宿主方块身上、不占格子），所以既没有方块实体也不能用 setblock 摆，
+测试改用模组自带的调试命令 `/dshattach`（add / link / list / remove），然后量两块电池之间的电。
 
 前提：run/server.properties 里 enable-rcon=true（密码 dshtest），开发服已在跑。
 """
@@ -18,11 +17,11 @@ HOST = "127.0.0.1"
 PORT = 25575
 PASSWORD = "dshtest"
 
-# 两块电池南北排开，中间各自贴一个接点（接点贴的是电池朝向接点的那一面）
+# 两块电池南北排开；接点分别贴在 A 的北面、B 的南面
 BAT_A = "4 100 4"
-CON_A = "4 100 3"      # 贴在 BAT_A 的北面 → FACING=south（指向 BAT_A）
+FACE_A = "north"
 BAT_B = "4 100 1"
-CON_B = "4 100 2"      # 贴在 BAT_B 的南面 → FACING=north（指向 BAT_B）
+FACE_B = "south"
 
 
 class Rcon:
@@ -58,39 +57,24 @@ class Rcon:
         self._send(2, command)
         rid, typ, body = self._recv()
         if not quiet:
-            print("  > %-66s -> %s" % (command, body.strip() or "(无输出)"))
+            print("  > %-72s -> %s" % (command, body.strip() or "(无输出)"))
         return body
 
     def num(self, command):
-        return number_of(self.cmd(command))
+        text = self.cmd(command, quiet=True)
+        if not text or "following block data" not in text:
+            return 0.0
+        tail = text.rsplit(":", 1)[-1].strip()
+        for suffix in ("b", "s", "f", "d", "L"):
+            if tail.endswith(suffix):
+                tail = tail[:-1]
+        try:
+            return float(tail)
+        except ValueError:
+            return 0.0
 
     def close(self):
         self.sock.close()
-
-
-def number_of(text):
-    if not text or "following block data" not in text:
-        return 0.0
-    tail = text.rsplit(":", 1)[-1].strip()
-    for suffix in ("b", "s", "f", "d", "L"):
-        if tail.endswith(suffix):
-            tail = tail[:-1]
-    try:
-        return float(tail)
-    except ValueError:
-        return 0.0
-
-
-def pos_of(text):
-    """'4 100 3' -> (4,100,3)"""
-    x, y, z = (int(v) for v in text.split())
-    return x, y, z
-
-
-def as_long(pos):
-    """复刻 BlockPos.asLong：x/z 各 26 位、y 12 位。"""
-    x, y, z = pos
-    return ((x & 0x3FFFFFF) << 38) | ((z & 0x3FFFFFF) << 12) | (y & 0xFFF)
 
 
 def main():
@@ -103,19 +87,26 @@ def main():
 
     print("① 清场 + 强制加载区块")
     rcon.cmd("forceload add 0 0")
+    rcon.cmd("dshattach clear")
     rcon.cmd("fill 2 99 0 6 101 6 air replace")
+    rcon.cmd("fill 0 0 0 15 255 15 air replace", quiet=True)
     time.sleep(1)
 
-    print("② 摆两块电池 + 两个接点（接点贴在电池朝向它的那一面）")
+    print("② 摆两块电池（方块照旧能摆，接点不会占用任何格子）")
     rcon.cmd("setblock %s deepspacedeployer:basic_battery[facing=north,output=false] replace" % BAT_A)
-    rcon.cmd("setblock %s deepspacedeployer:wire_connector[facing=south] replace" % CON_A)
     rcon.cmd("setblock %s deepspacedeployer:basic_battery[facing=north,output=false] replace" % BAT_B)
-    rcon.cmd("setblock %s deepspacedeployer:wire_connector[facing=north] replace" % CON_B)
     rcon.cmd("data merge block %s {BatteryEnergy:100000}" % BAT_A)
     rcon.cmd("data merge block %s {BatteryEnergy:0}" % BAT_B)
     time.sleep(1)
-    shape = rcon.cmd("data get block %s" % CON_A)
-    check("接点摆得下（有方块实体）", "wire_connector" in shape, shape.strip())
+    check("电池 A 还在（接点没把它挤掉）",
+          "basic_battery" in rcon.cmd("data get block %s" % BAT_A, quiet=True), "")
+
+    print("③ 用调试命令贴两个接点（贴的是电池自己的面，不占旁边格子）")
+    rcon.cmd("dshattach add %s %s" % (BAT_A, FACE_A))
+    rcon.cmd("dshattach add %s %s" % (BAT_B, FACE_B))
+    time.sleep(1)
+    listed = rcon.cmd("dshattach list")
+    check("两个接点都在", listed.count("wire_connector") == 2, listed.strip()[:120])
 
     a0 = rcon.num("data get block %s BatteryEnergy" % BAT_A)
     b0 = rcon.num("data get block %s BatteryEnergy" % BAT_B)
@@ -125,14 +116,11 @@ def main():
     print("    没连线时：A %+.0f，B %+.0f" % (a1 - a0, b1 - b0))
     check("没连线不搬电", abs(b1 - b0) < 1, "B %+.0f" % (b1 - b0))
 
-    print("③ 把连线写进接点 NBT（等于玩家拿细电线点了两下）")
-    long_a = as_long(pos_of(CON_A))
-    long_b = as_long(pos_of(CON_B))
-    rcon.cmd("data merge block %s {Links:[{pos:%dL,kind:\"thin\"}]}" % (CON_A, long_b))
-    rcon.cmd("data merge block %s {Links:[{pos:%dL,kind:\"thin\"}]}" % (CON_B, long_a))
+    print("④ 连一条细电线（8 格 / 2000 FE/t / 1 像素）")
+    rcon.cmd("dshattach link %s %s %s %s thin" % (BAT_A, FACE_A, BAT_B, FACE_B))
     time.sleep(1)
-    links_a = rcon.cmd("data get block %s Links" % CON_A)
-    check("连线写进去了", "pos" in links_a, links_a.strip()[:90])
+    listed = rcon.cmd("dshattach list")
+    check("连线记录在两端", listed.count("->") == 2, listed.strip()[:160])
 
     a2 = rcon.num("data get block %s BatteryEnergy" % BAT_A)
     b2 = rcon.num("data get block %s BatteryEnergy" % BAT_B)
@@ -140,23 +128,31 @@ def main():
     a3 = rcon.num("data get block %s BatteryEnergy" % BAT_A)
     b3 = rcon.num("data get block %s BatteryEnergy" % BAT_B)
     moved = b3 - b2
-    print("    连线后：A %+.0f，B %+.0f（细线 2000 FE/t，2 秒最多 80000）" % (a3 - a2, moved))
+    print("    连线后 2 秒：A %+.0f，B %+.0f（细线 2000 FE/t，2 秒理论上限 80000）" % (a3 - a2, moved))
     check("电从 A 搬到了 B", moved > 1000, "B %+.0f" % moved)
-    check("A 少掉的量和 B 多出来的量对得上", abs((a2 - a3) - moved) <= 2,
-          "A %+.0f / B %+.0f" % (a3 - a2, moved))
-    check("单条不超过 2000 FE/t", moved <= 2000 * 2 * 20 + 200,
-          "2 秒搬了 %.0f FE" % moved)
+    check("A 少掉的量 = B 多出来的量", abs((a2 - a3) - moved) <= 2, "A %+.0f / B %+.0f" % (a3 - a2, moved))
+    check("单条不超过 2000 FE/t", moved <= 2000 * 2 * 20 + 200, "2 秒 %.0f FE" % moved)
 
-    print("④ 拆掉接点 A：两端的线都要清干净")
-    rcon.cmd("setblock %s air replace" % CON_A)
+    print("⑤ 拆掉接点 A：对端的线也要清干净，并且不再搬电")
+    rcon.cmd("dshattach remove %s %s" % (BAT_A, FACE_A))
     time.sleep(1)
-    links_b = rcon.cmd("data get block %s Links" % CON_B)
-    check("对端的线也被清掉", "pos" not in links_b, links_b.strip()[:90])
+    listed = rcon.cmd("dshattach list")
+    check("A 的接点没了", listed.count("wire_connector") == 1, listed.strip()[:120])
+    check("B 那边也断线了", "->" not in listed, listed.strip()[:120])
     b4 = rcon.num("data get block %s BatteryEnergy" % BAT_B)
     time.sleep(2)
     b5 = rcon.num("data get block %s BatteryEnergy" % BAT_B)
     check("拆了之后不再搬电", abs(b5 - b4) < 1, "B %+.0f" % (b5 - b4))
 
+    print("⑥ 方块本身没被占：电池还在原来的位置，且世界上没有多出任何方块")
+    check("电池 A 仍是电池",
+          "basic_battery" in rcon.cmd("data get block %s" % BAT_A, quiet=True), "")
+    # 用 execute if block 判空气：data get block 只能查带方块实体的方块
+    air_resp = rcon.cmd("execute if block 4 100 3 minecraft:air", quiet=True)
+    check("A 北面那格仍是空气（接点没占格子）",
+          ("失败" not in air_resp) and ("failed" not in air_resp.lower()), air_resp.strip()[:80])
+
+    rcon.cmd("dshattach clear", quiet=True)
     rcon.cmd("forceload remove 0 0", quiet=True)
     rcon.close()
     print()

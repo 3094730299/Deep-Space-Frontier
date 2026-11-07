@@ -31,7 +31,7 @@ public final class ModPayloads {
      * 23 收购投送机改成有主机器：菜单数据槽 16 → 17（新增归属状态），
      *       收购机不再走银行卡（卡槽停用），卖出的钱进玩家账户。</p>
      */
-    public static final String VERSION = "25";
+    public static final String VERSION = "26";
 
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar registrar = event.registrar(VERSION);
@@ -61,6 +61,9 @@ public final class ModPayloads {
         // OP 商店规则
         registrar.playToClient(ShopRulesPayload.TYPE, ShopRulesPayload.STREAM_CODEC,
                 ShopRulesPayload::handle);
+        // 配件（接点/电线）：整区块同步（26 加入）
+        registrar.playToClient(AttachmentPayload.TYPE, AttachmentPayload.STREAM_CODEC,
+                AttachmentPayload::handle);
     }
 
     private ModPayloads() {

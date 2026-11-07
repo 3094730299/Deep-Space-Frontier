@@ -355,10 +355,9 @@ public final class ModItems {
                     () -> new com.deepspacedeployer.item.GeneratorItem(
                             ModBlocks.GENERATOR.get(), new Item.Properties()));
 
-    /** 电线接点（贴在方块面上的接线柱） */
-    public static final DeferredHolder<Item, BlockItem> WIRE_CONNECTOR =
-            ITEMS.register("wire_connector", () -> new BlockItem(
-                    ModBlocks.WIRE_CONNECTOR.get(), new Item.Properties()));
+    /** 电线接点：贴到方块<某个面>上的部件（不是方块，不占格子） */
+    public static final DeferredHolder<Item, Item> WIRE_CONNECTOR =
+            ITEMS.register("wire_connector", () -> new Item(new Item.Properties()));
 
     /** 细电线：最长 8 格，单条 2000 FE/t */
     public static final DeferredHolder<Item, Item> THIN_WIRE =

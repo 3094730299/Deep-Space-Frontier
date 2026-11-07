@@ -40,7 +40,6 @@
     "deepspacedeployer:nuclear_rod",
     "deepspacedeployer:basic_battery",
     "deepspacedeployer:generator",
-    "deepspacedeployer:copper_coil",
-    "deepspacedeployer:wire_connector"
+    "deepspacedeployer:copper_coil"
   ]
 }

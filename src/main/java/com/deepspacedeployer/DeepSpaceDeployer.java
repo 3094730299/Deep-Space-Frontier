@@ -63,6 +63,8 @@ public class DeepSpaceDeployer {
 
         // ---- 能力（收购站的机械手/管道接口）----
         modEventBus.addListener(ModCapabilities::registerCapabilities);
+        // 配件系统（接点/电线）：没有方块，靠事件拦截鼠标 + 关卡渲染
+        com.deepspacedeployer.attachment.AttachmentEvents.register(NeoForge.EVENT_BUS);
 
         // ---- 数据包：价目表（/reload 会重新读）----
         NeoForge.EVENT_BUS.addListener(DeepSpaceDeployer::onAddReloadListeners);

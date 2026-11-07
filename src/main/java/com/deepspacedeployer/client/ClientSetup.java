@@ -48,6 +48,8 @@ public final class ClientSetup {
         modEventBus.addListener(ClientSetup::onRegisterParticleProviders);
         // ★ 酸蚀：屏幕时不时渐暗渐明（类似视角抽搐）
         NeoForge.EVENT_BUS.addListener(ClientSetup::onRenderGuiOverlay);
+        // 配件（接点/电线）没有方块实体，只能在关卡渲染阶段统一画
+        NeoForge.EVENT_BUS.addListener(com.deepspacedeployer.client.AttachmentRenderer::onRenderLevelStage);
         // ★ 腐蚀液浮力只有水的一半：在液体里时上浮速度打对折
         NeoForge.EVENT_BUS.addListener(ClientSetup::onClientTickBuoyancy);
         // ★ 按键绑定：「按钮移动」（默认鼠标中键）
@@ -370,8 +372,6 @@ public final class ClientSetup {
                 ctx -> new com.deepspacedeployer.client.GeneratorRenderer());
         event.registerBlockEntityRenderer(com.deepspacedeployer.registry.ModBlockEntities.COPPER_COIL.get(),
                 ctx -> new com.deepspacedeployer.client.CopperCoilRenderer());
-        event.registerBlockEntityRenderer(com.deepspacedeployer.registry.ModBlockEntities.WIRE_CONNECTOR.get(),
-                com.deepspacedeployer.client.WireConnectorRenderer::new);
         }
     }
 
