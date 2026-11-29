@@ -475,6 +475,35 @@ public final class ThemePreview {
      * 这几层壳：它们的 {@code usedHeight} 就是"整棵树的总高"，自己当然等于最大值 ——
      * 报"是它溢出了"没有意义。真正要问的是"有没有哪个内容块伸进了背包区"。</p>
      */
+    /**
+     * 跳过只有一个元素孩子、且自身不裁剪的容器（html → body → .win 这种壳）。
+     * <p>只跳过"独生子"链条：一旦某一层有多个孩子（真正的版面），就停在那一层。</p>
+     */
+    private static HtmlNode descendWrapper(HtmlNode n) {
+        HtmlNode cur = n;
+        for (int guard = 0; guard < 8; guard++) {
+            HtmlNode only = null;
+            int count = 0;
+            for (HtmlNode c : cur.children) {
+                if (!c.isElement() || c.box == null || !c.box.visible || c.style == null) {
+                    continue;
+                }
+                count++;
+                only = c;
+            }
+            if (count != 1 || only == null) {
+                return cur;
+            }
+            boolean clipped = "hidden".equals(only.style.overflow)
+                    || "scroll".equals(only.style.overflow);
+            if (clipped) {
+                return cur;
+            }
+            cur = only;
+        }
+        return cur;
+    }
+
     private static float flowContentHeight(ThemeDocument doc) {
         HtmlNode root = doc.root;
         if (root == null) {
@@ -488,6 +517,10 @@ public final class ThemePreview {
             }
         });
         HtmlNode from = body[0] != null ? body[0] : root;
+        // ★ 跳过"页面外壳"（body / .win 这类只有一个孩子、又没裁剪的容器）：
+        //   它们的盒子高度含 padding，还可能被引擎按视口撑高（.win 会被撑到 216+padding=226），
+        //   直接拿它们比 216 是假警报 —— 真实内容底边是里面那些块。
+        from = descendWrapper(from);
         float[] maxBottom = {0f};
         for (HtmlNode child : from.children) {
             if (!child.isElement() || child.box == null || !child.box.visible
@@ -498,7 +531,12 @@ public final class ThemePreview {
                 continue;                       // 绝对定位不占流（比如背包占位）
             }
             maxBottom[0] = Math.max(maxBottom[0], child.box.y + child.box.usedHeight);
-            flowBottom(child, maxBottom);
+            // 被裁剪的容器（列表）只看它自己的底边：里面的行会被裁掉，不算流内高度
+            boolean clippedHere = "hidden".equals(child.style.overflow)
+                    || "scroll".equals(child.style.overflow);
+            if (!clippedHere) {
+                flowBottom(child, maxBottom);
+            }
         }
         return maxBottom[0];
     }
@@ -523,10 +561,12 @@ public final class ThemePreview {
             }
             boolean childClipped = "hidden".equals(child.style.overflow)
                     || "scroll".equals(child.style.overflow);
+            // 它自己的底边永远要算：滚动/裁剪容器"画到哪儿就压到哪儿"，这才是要盯的那条边
+            maxBottom[0] = Math.max(maxBottom[0], child.box.y + child.box.usedHeight);
+            // 只有不裁剪的容器才往里看：被裁掉的行不会把后面的东西往下推（无条件递归 = 假警报）
             if (!childClipped) {
-                maxBottom[0] = Math.max(maxBottom[0], child.box.y + child.box.usedHeight);
+                flowBottom(child, maxBottom);
             }
-            flowBottom(child, maxBottom);
         }
     }
 
