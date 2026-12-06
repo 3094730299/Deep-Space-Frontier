@@ -278,6 +278,10 @@ public final class ModItems {
     public static final DeferredHolder<Item, BlockItem> CURRENCY_BANK =
             ITEMS.register("currency_bank",
                     () -> new BlockItem(ModBlocks.CURRENCY_BANK.get(), new Item.Properties()));
+    /** 防腐方块的物品形态。 */
+    public static final DeferredHolder<Item, BlockItem> CORROSION_RESISTANT =
+            ITEMS.register("corrosion_resistant",
+                    () -> new BlockItem(ModBlocks.CORROSION_RESISTANT.get(), new Item.Properties()));
 
     /**
      * 精构仪多方块的部件格物品。

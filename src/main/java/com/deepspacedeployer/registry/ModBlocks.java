@@ -99,6 +99,14 @@ public final class ModBlocks {
                             .requiresCorrectToolForDrops()));
 
     /**
+     * <b>防腐方块</b>：高腐蚀溶液啃不动它（免疫靠 {@code #corrosion_immune} 标签，
+     * 见 {@link com.deepspacedeployer.corrosion.CorrosiveErosion}）。
+     */
+    public static final DeferredHolder<Block, com.deepspacedeployer.block.CorrosionResistantBlock>
+            CORROSION_RESISTANT = BLOCKS.register("corrosion_resistant",
+                    () -> new com.deepspacedeployer.block.CorrosionResistantBlock());
+
+    /**
      * 高腐蚀溶液（流体方块）。
      *
      * <p>参数照着水的液体方块抄：无碰撞、可被替换、不掉落、不挡光。

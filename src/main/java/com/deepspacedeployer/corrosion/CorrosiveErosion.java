@@ -7,6 +7,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -214,7 +219,8 @@ public final class CorrosiveErosion {
         }
 
         for (Map.Entry<BlockPos, Integer> entry : faces.entrySet()) {
-            if (entry.getValue() < minFaces) {
+            int contactFaces = entry.getValue();
+            if (contactFaces < minFaces) {
                 continue;                       // 只擦到一两个面：按配置忽略
             }
             BlockPos plotPos = entry.getKey();
@@ -223,12 +229,22 @@ public final class CorrosiveErosion {
                 continue;
             }
             Key key = new Key(id, plotPos);
-            int need = needTicks(sub, id, state, now);
+            // ★ 接触面积越大越快（老板 2026-12-06）：先按材质算基准时间，再按贴合面数打折
+            int need = applyContact(needTicks(sub, id, state, now), contactFaces);
             int elapsed = PROGRESS.merge(key, interval, Integer::sum);
             if (elapsed < need) {
+                // 还在泡：冒"自身纹理"的碎屑粒子 = 老板要的裂纹质感
+                crackParticles(level, sub, plotPos, state, contactFaces, now);
                 continue;
             }
             PROGRESS.remove(key);
+
+            // 世界位置要在删除之前取：少了一块之后结构姿势可能已经变了
+            Vec3 world = CorrosionBridge.toWorld(sub, plotPos);
+            double wx = world == null ? plotPos.getX() + 0.5D : world.x;
+            double wy = world == null ? plotPos.getY() + 0.5D : world.y;
+            double wz = world == null ? plotPos.getZ() + 0.5D : world.z;
+
             if (Config.CORROSION_DETACH_ENABLED.get()) {
                 detach(level, sub, plotPos, state, now);
             }
@@ -237,11 +253,15 @@ public final class CorrosiveErosion {
             }
             SOLIDS.remove(id);                  // 实心数变了，下次重新数
 
-            Vec3 world = CorrosionBridge.toWorld(sub, plotPos);
-            double wx = world == null ? plotPos.getX() + 0.5D : world.x;
-            double wy = world == null ? plotPos.getY() + 0.5D : world.y;
-            double wz = world == null ? plotPos.getZ() + 0.5D : world.z;
-            level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER,
+            // ★ 溶蚀完成：掉原方块 + 岩浆焚毁音效（老板 2026-12-06）
+            if (Config.CORROSION_DROP_ITEMS.get()) {
+                dropBlock(level, BlockPos.containing(wx, wy, wz), state);
+            }
+            if (Config.CORROSION_DISSOLVE_SOUND.get()) {
+                level.playSound(null, wx, wy, wz, SoundEvents.LAVA_EXTINGUISH,
+                        SoundSource.BLOCKS, 0.9F, 1.0F);
+            }
+            level.sendParticles(ParticleTypes.HAPPY_VILLAGER,
                     wx, wy, wz, 3, 0.3D, 0.3D, 0.3D, 0.0D);
 
             if (--budget <= 0) {
@@ -252,6 +272,59 @@ public final class CorrosiveErosion {
         return budget;
     }
 
+    /**
+     * 接触面数对速度的加成：n 个面贴着 → 时间 ÷ (1 + (n-1) × bonus)，有上限。
+     * <p>老板 2026-12-06：接触面积越多，腐蚀越快。</p>
+     */
+    private static int applyContact(int need, int faces) {
+        double bonus = Config.CORROSION_CONTACT_SPEED_BONUS.get();
+        if (bonus <= 0.0D || faces <= 1) {
+            return need;
+        }
+        double max = Math.max(1.0D, Config.CORROSION_CONTACT_SPEED_MAX.get());
+        double factor = Math.min(max, 1.0D + (faces - 1) * bonus);
+        return Math.max(1, (int) Math.round(need / factor));
+    }
+
+    /**
+     * 腐蚀中冒「方块自身纹理」的碎屑粒子（老板要的裂纹质感，方案 A）。
+     *
+     * <p>为什么不用真裂纹贴图：结构里的方块是 Sable 自己渲染的，我们没有它的渲染接口
+     * （本地也没有 sable 的 jar 可查），强行 hook 可能整个不生效；碎屑粒子直接取方块
+     * 自己的纹理，玩家看到的"正在被啃"是一样的。</p>
+     *
+     * @param faces 这个方块被几面溶液贴着（贴得越多冒得越多）
+     */
+    private static void crackParticles(ServerLevel level, Object sub, BlockPos plotPos, BlockState state,
+                                       int faces, long now) {
+        if (!Config.CORROSION_CRACK_PARTICLES.get()) {
+            return;
+        }
+        int interval = Math.max(1, Config.CORROSION_CRACK_PARTICLE_INTERVAL.get());
+        if (now % interval != 0) {
+            return;
+        }
+        Vec3 world = CorrosionBridge.toWorld(sub, plotPos);
+        if (world == null) {
+            return;
+        }
+        int count = Math.min(6, 1 + faces);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state),
+                world.x, world.y, world.z, count, 0.35D, 0.35D, 0.35D, 0.02D);
+    }
+
+    /** 溶蚀掉的方块按它自己的掉落表掉落（默认掉原方块本身）。 */
+    private static void dropBlock(ServerLevel level, BlockPos pos, BlockState state) {
+        try {
+            for (ItemStack stack : Block.getDrops(state, level, pos, null)) {
+                if (!stack.isEmpty()) {
+                    Block.popResource(level, pos, stack);
+                }
+            }
+        } catch (Throwable ignored) {
+            // 掉落只是表现层，失败不影响腐蚀本身
+        }
+    }
     /** 世界坐标 → plot 坐标（加上缓存的平移修正） */
     private static BlockPos toPlotPos(Object sub, BlockPos world, Xform xform) {
         BlockPos raw = CorrosionBridge.toLocal(sub, Vec3.atCenterOf(world));

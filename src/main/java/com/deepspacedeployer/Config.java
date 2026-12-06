@@ -246,6 +246,45 @@ public final class Config {
     public static final ModConfigSpec.IntValue CORROSION_MIN_CONTACT_FACES = BUILDER
             .comment("一个方块至少被几格溶液贴着才腐蚀（1 = 擦到就算；2 = 至少两面）")
             .defineInRange("corrosion.min_contact_faces", 1, 1, 6);
+            /**
+             * 接触面积对速度的加成（老板 2026-12-06：接触越多腐蚀越快）。
+             *
+             * <p>一个方块被 <b>n</b> 格溶液贴着时，单块时间 ÷ (1 + (n-1) × bonus)。
+             * 默认 0.25：1 面 = 基准，2 面 = 快 1.25 倍，5 面 = 快 2 倍。填 0 = 关掉这个加速。</p>
+             */
+            public static final ModConfigSpec.DoubleValue CORROSION_CONTACT_SPEED_BONUS = BUILDER
+                    .comment("接触面数加速：每多 1 个贴合面，单块时间 ÷(1+bonus)（0 = 不加速）")
+                    .defineInRange("corrosion.contact_speed_bonus", 0.25D, 0.0D, 2.0D);
+
+            /** 上面那个加速的上限倍数。 */
+            public static final ModConfigSpec.DoubleValue CORROSION_CONTACT_SPEED_MAX = BUILDER
+                    .comment("接触面积加速的上限倍数（默认 2.5 = 最快比基准快 2.5 倍）")
+                    .defineInRange("corrosion.contact_speed_max", 2.5D, 1.0D, 10.0D);
+
+            /**
+             * 腐蚀中冒「自身纹理的碎屑粒子」（老板要的裂纹质感，方案 A）。
+             *
+             * <p>为什么不用真裂纹贴图：结构里的方块由 Sable 渲染，本地没有它的渲染接口，
+             * 强行 hook 可能整个不生效；碎屑粒子用的是方块自己的纹理，玩家看到的"在被啃"是一样的。</p>
+             */
+            public static final ModConfigSpec.BooleanValue CORROSION_CRACK_PARTICLES = BUILDER
+                    .comment("腐蚀中的方块是否冒自身纹理的碎屑粒子（视觉上的裂纹/剥落）")
+                    .define("corrosion.crack_particles", true);
+
+            /** 碎屑粒子的间隔（tick）。 */
+            public static final ModConfigSpec.IntValue CORROSION_CRACK_PARTICLE_INTERVAL = BUILDER
+                    .comment("碎屑粒子多久冒一次（tick，20 = 每秒一次）")
+                    .defineInRange("corrosion.crack_particle_interval", 10, 1, 200);
+
+            /** 方块被溶蚀完后掉不掉落物。 */
+            public static final ModConfigSpec.BooleanValue CORROSION_DROP_ITEMS = BUILDER
+                    .comment("方块被溶蚀完是否掉落物品（默认掉原方块本身）")
+                    .define("corrosion.drop_items", true);
+
+            /** 方块被溶蚀完的音效（岩浆焚毁 / 嗤的一声）。 */
+            public static final ModConfigSpec.BooleanValue CORROSION_DISSOLVE_SOUND = BUILDER
+                    .comment("方块被溶蚀完是否播放岩浆焚毁音效（LAVA_EXTINGUISH）")
+                    .define("corrosion.dissolve_sound", true);
 
     /**
      * 断裂机制（老板 2026-10-24 定）：方块泡够时间后先<b>从结构上断裂</b>成落沙实体，

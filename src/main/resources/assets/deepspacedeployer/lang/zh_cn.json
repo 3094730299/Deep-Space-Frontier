@@ -441,6 +441,8 @@
   "block.deepspacedeployer.universal_terminal": "通用终端",
   "block.deepspacedeployer.currency_bank": "深空货币银行",
   "item.deepspacedeployer.currency_bank": "深空货币银行",
+  "block.deepspacedeployer.corrosion_resistant": "防腐方块",
+  "item.deepspacedeployer.corrosion_resistant": "防腐方块",
   "gui.deepspacedeployer.terminal": "通用终端",
   "gui.deepspacedeployer.terminal_titled": "%s · 通用终端",
   "gui.deepspacedeployer.terminal_hint_insert_card": "插入银行卡以选择公司",

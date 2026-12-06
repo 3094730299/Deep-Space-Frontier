@@ -441,6 +441,8 @@
   "block.deepspacedeployer.universal_terminal": "Universal Terminal",
   "block.deepspacedeployer.currency_bank": "Deep Space Currency Bank",
   "item.deepspacedeployer.currency_bank": "Deep Space Currency Bank",
+  "block.deepspacedeployer.corrosion_resistant": "Corrosion-Resistant Block",
+  "item.deepspacedeployer.corrosion_resistant": "Corrosion-Resistant Block",
   "gui.deepspacedeployer.terminal": "Universal Terminal",
   "gui.deepspacedeployer.terminal_titled": "%s Terminal",
   "gui.deepspacedeployer.terminal_hint_insert_card": "Insert a bank card to choose a company",

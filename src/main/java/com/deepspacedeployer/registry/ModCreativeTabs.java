@@ -42,6 +42,8 @@ public final class ModCreativeTabs {
                         output.accept(ModItems.PRECISION_FABRICATOR.get());
                         // 深空货币银行：全局功能方块（无公司、无等级）
                         output.accept(ModItems.CURRENCY_BANK.get());
+                        // 防腐方块：不会被高腐蚀溶液溶蚀
+                        output.accept(ModItems.CORROSION_RESISTANT.get());
                         // 功能方块：有归属的机器 6 家公司各一件；收购机 3 个等级；
                         // 无归属的（寄售市场）就一件。老板要求"无法切换"。
                         for (MachineKind kind : MachineKind.values()) {
