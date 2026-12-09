@@ -833,5 +833,7 @@
   "msg.deepspacedeployer.generator_has_coil": "这台发电机已经装着线圈了",
   "msg.deepspacedeployer.generator_no_coil": "这台发电机没装线圈（手持铜线圈右键装上）",
   "msg.deepspacedeployer.generator_coil_install": "铜线圈 装上了",
-  "msg.deepspacedeployer.generator_coil_remove": "铜线圈 拆下了"
+  "msg.deepspacedeployer.generator_coil_remove": "铜线圈 拆下了",
+  "gui.deepspacedeployer.editor_item_id": "物品 id（如 minecraft:iron_ingot）",
+  "gui.deepspacedeployer.editor_item_style": "样式（CSS 片段）"
 }

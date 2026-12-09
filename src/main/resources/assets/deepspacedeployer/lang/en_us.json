@@ -833,5 +833,7 @@
   "msg.deepspacedeployer.generator_has_coil": "This generator already has a coil",
   "msg.deepspacedeployer.generator_no_coil": "No coil installed (right-click with a copper coil)",
   "msg.deepspacedeployer.generator_coil_install": "Copper coil installed",
-  "msg.deepspacedeployer.generator_coil_remove": "Copper coil removed"
+  "msg.deepspacedeployer.generator_coil_remove": "Copper coil removed",
+  "gui.deepspacedeployer.editor_item_id": "Item id (e.g. minecraft:iron_ingot)",
+  "gui.deepspacedeployer.editor_item_style": "Style (CSS snippet)"
 }

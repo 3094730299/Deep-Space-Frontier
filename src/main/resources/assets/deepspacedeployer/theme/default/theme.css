@@ -124,3 +124,12 @@
 .pbar       { left: 0; top: 0; width: 272; height: 6; background: #1e2124; border: 1 solid #4a5054; }
 .pbar-fill  { left: 0; top: 0; width: 0; height: 6; background: #5fbf3f; }
 .pbar-label { left: 0; top: 8; height: 10; font-size: 10; color: #b8c0c4; }
+
+/* 列表行里的物品图标（物品展示框，跟着行一起滚） */
+.row .icon {
+  width: 14;
+  height: 14;
+  margin-right: 3;
+  background: transparent;
+  border-width: 0;
+}
